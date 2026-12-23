@@ -1,97 +1,1163 @@
 # Bias Detection Rules
 #
-# This file defines patterns used to detect potential bias in articles.
-# These are heuristics, not perfect detection - they will have false positives.
+# This file defines transparent, configurable heuristics used to surface
+# potential bias indicators in news articles. These rules are transparency
+# prompts, not definitive judgments - context matters and false positives occur.
 #
-# All changes to this file must include rationale.
+# All rules and changes to this file must include a category and rationale.
 
-# Emotionally Loaded Words
-# Words that may indicate emotional framing rather than neutral reporting
+version: "0.2.0"
+
+# Emotionally Loaded Language
+# Words and phrases that may indicate emotional framing, sensationalism,
+# or partisan labeling rather than neutral reporting.
 loaded_words:
-  # Strong negative connotations
+  # Emotional verbs
   - word: "slammed"
     category: "emotional_verb"
-    rationale: "Overused in headlines to create drama"
-    
+    rationale: "Overused in headlines to dramatize routine criticism"
+    exclude_context:
+      - "\\bslammed\\s+(?:into|the\\s+door|the\\s+brakes|shut)\\b"
+
   - word: "blasted"
     category: "emotional_verb"
     rationale: "Inflammatory verb with little informational content"
-    
+    exclude_context:
+      - "\\bblasted\\s+(?:off|open|through|away|a\\s+hole)\\b"
+
   - word: "destroyed"
     category: "emotional_verb"
-    rationale: "Hyperbolic language in non-literal context"
-    
+    rationale: "Hyperbolic verb when used figuratively in debate or politics"
+    exclude_context:
+      - "\\b(?:building|home|house|bridge|vehicle|car|truck|warehouse|missile|drone|artillery|wildfire|storm|hurricane|tornado|earthquake|flood|fire|blaze|tank|aircraft|plane|ship|vessel|facility|infrastructure|hospital|school|church|mosque|station|rocket|crop|forest|debris|evidence|document)\\b"
+
   - word: "annihilated"
     category: "emotional_verb"
-    rationale: "Extreme language inappropriate for most news"
-  
+    rationale: "Extreme language inappropriate for routine news reporting"
+
+  - word: "demolished"
+    category: "emotional_verb"
+    rationale: "Hyperbolic when describing verbal criticism or policy defeat"
+    exclude_context:
+      - "\\b(?:building|home|house|bridge|stadium|site|structure|tower|wall|property|warehouse|complex|factory)\\b"
+
+  - word: "obliterated"
+    category: "emotional_verb"
+    rationale: "Extreme hyperbolic verb outside literal physical destruction"
+    exclude_context:
+      - "\\b(?:building|home|house|bridge|village|town|missile|drone|strike|bomb|artillery|earthquake|storm)\\b"
+
+  - word: "eviscerated"
+    category: "emotional_verb"
+    rationale: "Visceral metaphor that amplifies conflict over substance"
+
+  - word: "shredded"
+    category: "emotional_verb"
+    rationale: "Figurative attack verb that dramatizes criticism"
+    exclude_context:
+      - "\\b(?:document|paper|record|cheese|chicken|pork|beef|meat|lettuce|tire|metal|fabric|cloth)\\b"
+
+  - word: "ripped"
+    category: "emotional_verb"
+    rationale: "Tabloid-style verb for criticism that obscures specific claims"
+    exclude_context:
+      - "\\bripped\\s+(?:apart|off|out|from|through|up|open|down|into)\\b"
+
+  - word: "torched"
+    category: "emotional_verb"
+    rationale: "Sensationalized verb when used metaphorically for criticism"
+    exclude_context:
+      - "\\b(?:building|car|vehicle|home|house|flag|forest|crop|wildfire|warehouse|store|shop|bus)\\b"
+
+  - word: "skewered"
+    category: "emotional_verb"
+    rationale: "Injects adversarial tone into coverage of criticism"
+
+  - word: "lambasted"
+    category: "emotional_verb"
+    rationale: "Heightens emotional register relative to neutral attribution like 'criticized'"
+
+  - word: "excoriated"
+    category: "emotional_verb"
+    rationale: "Loaded verb characterizing criticism as unusually harsh"
+
+  - word: "savaged"
+    category: "emotional_verb"
+    rationale: "Violent metaphor used to dramatize commentary or disagreement"
+    exclude_context:
+      - "\\b(?:dog|bear|shark|animal|attack|maul)\\b"
+
+  - word: "lashed out"
+    category: "emotional_verb"
+    rationale: "Frames a response as uncontrolled anger rather than presenting the claim"
+
+  - word: "fired back"
+    category: "emotional_verb"
+    rationale: "Combat metaphor that frames routine responses as escalating conflict"
+
+  - word: "clapped back"
+    category: "emotional_verb"
+    rationale: "Social-media conflict framing that emphasizes drama over policy"
+
+  - word: "trashed"
+    category: "emotional_verb"
+    rationale: "Colloquial negative framing for criticism or disagreement"
+    exclude_context:
+      - "\\b(?:room|hotel|apartment|house|home|office|store|car|property)\\b"
+
+  - word: "erupted"
+    category: "emotional_verb"
+    rationale: "Dramatic metaphor when applied to political or social disputes"
+    exclude_context:
+      - "\\b(?:volcano|volcanic|lava|ash|geyser|magma|crater|eruption|mountain|mount)\\b"
+
+  - word: "ignited"
+    category: "emotional_verb"
+    rationale: "Metaphor framing controversy or debate as an uncontrollable fire"
+    exclude_context:
+      - "\\b(?:fire|blaze|flame|fuel|gas|spark|explosion|engine|wildfire|fuse|bomb)\\b"
+
+  - word: "unleashed"
+    category: "emotional_verb"
+    rationale: "Dramatizes statements or policy moves as aggressive force"
+    exclude_context:
+      - "\\b(?:storm|hurricane|flood|earthquake|missile|drone|strike|bombardment|artillery|dog|wildfire)\\b"
+
+  - word: "smashed"
+    category: "emotional_verb"
+    rationale: "Hyperbolic verb when used figuratively in political or market news"
+    exclude_context:
+      - "\\b(?:window|car|door|barrier|glass|bottle|wall|head|face|into|through|record)\\b"
+
+  - word: "scolded"
+    category: "emotional_verb"
+    rationale: "Condescending verb characterizing a disagreement as a reprimand"
+
+  - word: "humiliated"
+    category: "emotional_verb"
+    rationale: "Asserts an emotional or reputational outcome rather than observable facts"
+
+  - word: "bragged"
+    category: "emotional_verb"
+    rationale: "Pejorative reporting verb implying arrogance compared with 'said' or 'cited'"
+
+  - word: "boasted"
+    category: "emotional_verb"
+    rationale: "Loaded reporting verb that editorializes about a speaker's tone"
+
+  - word: "whined"
+    category: "emotional_verb"
+    rationale: "Dismissive verb characterizing complaints as childish"
+
   # Emotional nouns
   - word: "outrage"
     category: "emotional_noun"
-    rationale: "Describes emotion rather than facts"
-    
+    rationale: "Describes emotion rather than verifiable facts or actions"
+
   - word: "firestorm"
     category: "emotional_noun"
-    rationale: "Metaphorical exaggeration"
-  
-  # Loaded adjectives
+    rationale: "Metaphorical exaggeration that amplifies controversy"
+    exclude_context:
+      - "\\b(?:wildfire|forest|blaze|flames|acres|firefighters)\\b"
+
+  - word: "backlash"
+    category: "emotional_noun"
+    rationale: "Often generalizes criticism without specifying scale or source"
+
+  - word: "uproar"
+    category: "emotional_noun"
+    rationale: "Conveys collective fury without quantifying who objected"
+
+  - word: "meltdown"
+    category: "emotional_noun"
+    rationale: "Sensational metaphor outside nuclear or literal engineering contexts"
+    exclude_context:
+      - "\\b(?:nuclear|reactor|core|radiation|chernobyl|fukushima|plant)\\b"
+
+  - word: "fiasco"
+    category: "emotional_noun"
+    rationale: "Subjective judgment label characterizing an outcome as a total failure"
+
+  - word: "debacle"
+    category: "emotional_noun"
+    rationale: "Evaluative label injecting editorial judgment about an event"
+
+  - word: "tirade"
+    category: "emotional_noun"
+    rationale: "Pejorative noun characterizing a speech or statement as irrational"
+
+  - word: "diatribe"
+    category: "emotional_noun"
+    rationale: "Editorializes about the tone of criticism rather than quoting it"
+
+  - word: "rant"
+    category: "emotional_noun"
+    rationale: "Dismissive framing label applied to statements or speeches"
+
+  - word: "smear"
+    category: "emotional_noun"
+    rationale: "Asserts bad-faith motive when describing criticism or allegations"
+
+  - word: "witch hunt"
+    category: "emotional_noun"
+    rationale: "Partisan framing label dismissing investigations without evidence"
+
+  - word: "hoax"
+    category: "emotional_noun"
+    rationale: "Strong accusation of deliberate deception; check evidentiary basis"
+
+  - word: "fearmongering"
+    category: "emotional_noun"
+    rationale: "Attributes manipulative motive to warnings or risk claims"
+
+  - word: "betrayal"
+    category: "emotional_noun"
+    rationale: "Morally charged noun framing disagreement as disloyalty"
+
+  - word: "cover-up"
+    category: "emotional_noun"
+    rationale: "Asserts intentional concealment; warrants corroboration and attribution"
+
+  - word: "disgrace"
+    category: "emotional_noun"
+    rationale: "Value judgment telling readers how to evaluate an event or person"
+
+  - word: "feud"
+    category: "emotional_noun"
+    rationale: "Personalizes policy disagreements as interpersonal drama"
+
+  - word: "shockwave"
+    category: "emotional_noun"
+    rationale: "Sensational metaphor when used outside literal physics or blasts"
+    exclude_context:
+      - "\\b(?:blast|explosion|asteroid|meteor|earthquake|seismic|sonic|explosion)\\b"
+
+  - word: "war of words"
+    category: "emotional_noun"
+    rationale: "Escalatory cliche framing verbal disagreement as conflict"
+
+  - word: "bloodbath"
+    category: "emotional_noun"
+    rationale: "Violent metaphor frequently used to dramatize political or market losses"
+
+  - word: "hit job"
+    category: "emotional_noun"
+    rationale: "Asserts malicious intent in reporting or criticism"
+
+  - word: "hatchet job"
+    category: "emotional_noun"
+    rationale: "Pejorative label asserting unfair intent without addressing claims"
+
+  - word: "scare tactics"
+    category: "emotional_noun"
+    rationale: "Attributes manipulative intent to opposing arguments"
+
+  - word: "charade"
+    category: "emotional_noun"
+    rationale: "Editorial label dismissing a process as fraudulent or insincere"
+
+  - word: "farce"
+    category: "emotional_noun"
+    rationale: "Derisive judgment framing an event as absurd"
+
+  - word: "scandal"
+    category: "emotional_noun"
+    rationale: "Loaded framing label that presupposes public condemnation or wrongdoing"
+
+  # Emotional adjectives
   - word: "shocking"
     category: "emotional_adjective"
-    rationale: "Tells reader how to feel rather than what happened"
-    
+    rationale: "Tells readers how to feel rather than presenting what happened"
+
   - word: "stunning"
     category: "emotional_adjective"
-    rationale: "Injects subjective judgment"
+    rationale: "Injects subjective amazement or promotional tone into reporting"
+
+  - word: "jaw-dropping"
+    category: "emotional_adjective"
+    rationale: "Sensationalist modifier steering reader reaction"
+
+  - word: "devastating"
+    category: "emotional_adjective"
+    rationale: "Subjective intensifier when used figuratively for criticism or setbacks"
+    exclude_context:
+      - "\\b(?:earthquake|storm|hurricane|flood|fire|wildfire|tornado|cyclone|tsunami|drought|famine|disease|illness|cancer|injury|war|strike|bombardment|blast)\\b"
+
+  - word: "alarming"
+    category: "emotional_adjective"
+    rationale: "Signals fear or urgency without quantifying underlying risk"
+
+  - word: "terrifying"
+    category: "emotional_adjective"
+    rationale: "Strongly emotional adjective directing reader response"
+
+  - word: "horrifying"
+    category: "emotional_adjective"
+    rationale: "Emotional intensifier replacing concrete factual description"
+
+  - word: "appalling"
+    category: "emotional_adjective"
+    rationale: "Moral judgment adjective expressing writer disapproval"
+
+  - word: "disgusting"
+    category: "emotional_adjective"
+    rationale: "Strong value judgment inappropriate in neutral news voice"
+
+  - word: "outrageous"
+    category: "emotional_adjective"
+    rationale: "Instructs readers to feel outraged rather than reporting facts"
+
+  - word: "disgraceful"
+    category: "emotional_adjective"
+    rationale: "Editorial condemnation embedded as a descriptive adjective"
+
+  - word: "shameful"
+    category: "emotional_adjective"
+    rationale: "Moral judgment framing rather than neutral reporting"
+
+  - word: "pathetic"
+    category: "emotional_adjective"
+    rationale: "Contemptuous label expressing subjective disdain"
+
+  - word: "ridiculous"
+    category: "emotional_adjective"
+    rationale: "Dismissive adjective evaluating an argument as unworthy of debate"
+
+  - word: "absurd"
+    category: "emotional_adjective"
+    rationale: "Editorial judgment dismissing a claim rather than refuting it with facts"
+
+  - word: "unhinged"
+    category: "emotional_adjective"
+    rationale: "Ad hominem characterization attacking speaker stability"
+
+  - word: "sinister"
+    category: "emotional_adjective"
+    rationale: "Implies dark or malicious motive without concrete evidence"
+
+  - word: "vicious"
+    category: "emotional_adjective"
+    rationale: "Loaded intensifier characterizing criticism or competition as cruel"
+    exclude_context:
+      - "\\b(?:dog|animal|attack|maul|murder|assault|beating|cycle)\\b"
+
+  - word: "scathing"
+    category: "emotional_adjective"
+    rationale: "Dramatizes the severity of criticism through subjective labeling"
+
+  - word: "blistering"
+    category: "emotional_adjective"
+    rationale: "Hyperbolic modifier intensifying speech or commentary"
+    exclude_context:
+      - "\\b(?:heat|temperature|temperatures|sun|weather|summer|heatwave)\\b"
+
+  - word: "searing"
+    category: "emotional_adjective"
+    rationale: "Emotive intensifier elevating commentary over neutral description"
+    exclude_context:
+      - "\\b(?:heat|temperature|temperatures|pain|burn|sun|flame|pan|meat)\\b"
+
+  - word: "damning"
+    category: "emotional_adjective"
+    rationale: "Presumes decisive guilt or condemnation before adjudication"
+
+  - word: "chilling"
+    category: "emotional_adjective"
+    rationale: "Suggests menace or dread rather than relying on factual detail"
+    exclude_context:
+      - "\\b(?:weather|wind|rain|air|cold|water|temperature|temperatures|frost|snow)\\b"
+
+  - word: "reckless"
+    category: "emotional_adjective"
+    rationale: "Evaluative culpability adjective unless quoting a legal charge or attribution"
+    exclude_context:
+      - "\\breckless\\s+(?:driving|endangerment|homicide|conduct|disregard)\\b"
+
+  - word: "heartbreaking"
+    category: "emotional_adjective"
+    rationale: "Directs reader emotion instead of letting facts speak for themselves"
+
+  - word: "dire"
+    category: "emotional_adjective"
+    rationale: "Alarm-framing adjective emphasizing worst-case severity"
+
+  - word: "brazen"
+    category: "emotional_adjective"
+    rationale: "Imputes shameless intent to disputed conduct"
+
+  - word: "blatant"
+    category: "emotional_adjective"
+    rationale: "Asserts obvious wrongdoing without presenting counter-arguments"
+
+  - word: "flagrant"
+    category: "emotional_adjective"
+    rationale: "Strong evaluative modifier presuming clear, deliberate violation"
+
+  - word: "shameless"
+    category: "emotional_adjective"
+    rationale: "Moral condemnation inserted directly into description"
+
+  - word: "desperate"
+    category: "emotional_adjective"
+    rationale: "Infers speaker or actor motive rather than reporting actions"
+    exclude_context:
+      - "\\b(?:shortage|need|poverty|hunger|famine|refugee|refugees|rescue|search)\\b"
+
+  # Sensationalist words
+  - word: "bombshell"
+    category: "sensationalist"
+    rationale: "Tabloid hype term inflating routine disclosures into explosive news"
+
+  - word: "explosive"
+    category: "sensationalist"
+    rationale: "Sensationalist intensifier outside literal weapons or chemical contexts"
+    exclude_context:
+      - "\\b(?:device|devices|material|materials|ordnance|vest|charge|residue|remnant|weapon|weapons|mixture|substance|factory|mine|shell|bomb|warhead|growth)\\b"
+
+  - word: "blockbuster"
+    category: "sensationalist"
+    rationale: "Promotional hype word outside entertainment box-office reporting"
+    exclude_context:
+      - "\\b(?:film|movie|box\\s+office|cinema|studio|video|release|drug)\\b"
+
+  - word: "mind-blowing"
+    category: "sensationalist"
+    rationale: "Clickbait hyperbole unsuitable for objective reporting"
+
+  - word: "earth-shattering"
+    category: "sensationalist"
+    rationale: "Extreme hyperbole exaggerating significance"
+
+  - word: "unbelievable"
+    category: "sensationalist"
+    rationale: "Sensationalist reaction word encouraging emotion over verification"
+
+  - word: "insane"
+    category: "sensationalist"
+    rationale: "Hyperbolic slang or stigmatizing label outside legal/medical usage"
+    exclude_context:
+      - "\\b(?:asylum|insanity\\s+plea|not\\s+guilty\\s+by\\s+reason)\\b"
+
+  - word: "unprecedented"
+    category: "sensationalist"
+    rationale: "Frequently overused claim requiring historical comparison to verify"
+
+  - word: "skyrocketing"
+    category: "sensationalist"
+    rationale: "Dramatizes upward trends without stating exact rates or baselines"
+
+  - word: "plummeting"
+    category: "sensationalist"
+    rationale: "Dramatizes downward trends without stating exact rates or baselines"
+
+  - word: "soaring"
+    category: "sensationalist"
+    rationale: "Dramatizes increases in place of quantified change and baseline context"
+    exclude_context:
+      - "\\b(?:eagle|bird|hawk|plane|jet|rocket|kite|glider|temperatures|heat)\\b"
+
+  - word: "catastrophic"
+    category: "sensationalist"
+    rationale: "Maximal severity adjective that warrants concrete scale verification"
+    exclude_context:
+      - "\\b(?:earthquake|flood|hurricane|tornado|storm|cyclone|wildfire|injury|failure)\\b"
+
+  # Partisan intensifiers and ideological labels
+  - word: "radical"
+    category: "partisan_intensifier"
+    rationale: "Ideological label that can delegitimize policy positions without specifics"
+    exclude_context:
+      - "\\b(?:free\\s+radical|radical\\s+surgery|radical\\s+mastectomy|radical\\s+change)\\b"
+
+  - word: "woke"
+    category: "partisan_intensifier"
+    rationale: "Politicized shorthand frequently used pejoratively in place of specifics"
+
+  - word: "deep state"
+    category: "partisan_intensifier"
+    rationale: "Partisan conspiratorial term implying covert coordination without evidence"
+
+  - word: "fake news"
+    category: "partisan_intensifier"
+    rationale: "Politically charged label often used to dismiss unfavorable reporting"
+
+  - word: "mainstream media"
+    category: "partisan_intensifier"
+    rationale: "Broad ideological generalization obscuring which outlets are referenced"
+
+  - word: "lamestream"
+    category: "partisan_intensifier"
+    rationale: "Derisive partisan epithet substituting mockery for critique"
+
+  - word: "cronies"
+    category: "partisan_intensifier"
+    rationale: "Pejorative label asserting corrupt favoritism without proof"
+
+  - word: "zealots"
+    category: "partisan_intensifier"
+    rationale: "Frames political or ideological opponents as irrational fanatics"
+
+  - word: "ideologues"
+    category: "partisan_intensifier"
+    rationale: "Characterizes actors as dogmatic rather than engaging their arguments"
+
+  - word: "elitist"
+    category: "partisan_intensifier"
+    rationale: "Loaded partisan label portraying opponents as out-of-touch"
+
+  - word: "globalist"
+    category: "partisan_intensifier"
+    rationale: "Politicized label carrying pejorative or conspiratorial connotations"
+
+  - word: "unabashed"
+    category: "partisan_intensifier"
+    rationale: "Frames confident advocacy as brazen or shameless"
+
+  - word: "regime"
+    category: "partisan_intensifier"
+    rationale: "Term conveys illegitimacy compared with 'government' or 'administration'; verify context"
+
+  - word: "socialist"
+    category: "partisan_intensifier"
+    rationale: "Frequently used as a partisan smear; check whether self-applied or descriptive"
+
+  - word: "fascist"
+    category: "partisan_intensifier"
+    rationale: "Severe ideological label requiring precise definition or direct attribution"
+
+  - word: "far-left"
+    category: "partisan_intensifier"
+    rationale: "Directional political label whose boundary varies by outlet; verify context"
+
+  - word: "far-right"
+    category: "partisan_intensifier"
+    rationale: "Directional political label whose boundary varies by outlet; verify context"
+
+  - word: "hard-left"
+    category: "partisan_intensifier"
+    rationale: "Value-laden ideological shorthand that warrants specific policy context"
+
+  - word: "hard-right"
+    category: "partisan_intensifier"
+    rationale: "Value-laden ideological shorthand that warrants specific policy context"
+
+  - word: "draconian"
+    category: "partisan_intensifier"
+    rationale: "Strongly pejorative adjective criticizing policies or penalties as extreme"
 
 # Attribution Patterns
-# Patterns that may indicate weak or biased attribution
+# Patterns that may indicate anonymous, vague, or unattributed claims.
 attribution_issues:
+  # Anonymous sources
   - pattern: "sources say"
     issue: "anonymous_sources"
-    rationale: "Unnamed sources reduce verifiability"
-    
+    category: "anonymous_sources"
+    rationale: "Unnamed sources reduce verifiability and reader scrutiny"
+
+  - pattern: "sources said"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Unnamed past-tense sourcing omits identity, motive, and reliability"
+
   - pattern: "sources familiar with"
     issue: "anonymous_sources"
-    rationale: "Vague attribution reduces accountability"
-    
+    category: "anonymous_sources"
+    rationale: "Vague anonymous attribution reduces accountability"
+
+  - pattern: "people familiar with"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Unspecified insiders make claims difficult to independently verify"
+
+  - pattern: "sources close to"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Implies proximity without revealing potential conflicts of interest"
+
+  - pattern: "a person familiar with"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Single unnamed source increases risk of uncorroborated claims"
+
+  - pattern: "officials say"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Leaves agency, rank, and authorization of the officials unspecified"
+
+  - pattern: "officials said"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Unnamed official attribution obscures institutional accountability"
+
+  - pattern: "insiders say"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Vague insider label provides no basis for evaluating source credibility"
+
+  - pattern: "according to sources"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Generic sourcing lacks verifiable origin or count of sources"
+
+  - pattern: "condition of anonymity"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Anonymity should be paired with clear explanation of why naming was withheld"
+
+  - pattern: "declined to be named"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Reader cannot evaluate source standing or potential bias"
+
+  - pattern: "requested anonymity"
+    issue: "anonymous_sources"
+    category: "anonymous_sources"
+    rationale: "Unnamed sourcing lowers transparency relative to on-the-record claims"
+
+  # Vague group attribution
   - pattern: "critics say"
     issue: "vague_group"
-    rationale: "Who are the critics? How many? What standing?"
-    
+    category: "vague_group"
+    rationale: "Who are the critics, how many, and what standing do they hold?"
+
+  - pattern: "critics argue"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Aggregates unnamed opponents without identifying specific viewpoints"
+
+  - pattern: "critics warn"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Combines vague group attribution with alarmist framing"
+
   - pattern: "experts warn"
     issue: "vague_group"
-    rationale: "Which experts? In what field? Consensus or outliers?"
-    
+    category: "vague_group"
+    rationale: "Which experts, in what field, and is this consensus or an outlier view?"
+
+  - pattern: "experts say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Unidentified expertise hides credentials and potential disagreement"
+
+  - pattern: "analysts say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Omits analyst affiliations, track record, and sample breadth"
+
+  - pattern: "analysts warn"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Pairs unnamed analysts with warning language without methodology"
+
+  - pattern: "observers say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Undefined collective label offers no verifiable attribution"
+
+  - pattern: "supporters say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Summarizes a camp without naming representatives or evidence"
+
+  - pattern: "opponents say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Lumps diverse objections together without naming specific critics"
+
+  - pattern: "advocates say"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Leaves advocacy groups' identities and funding unstated"
+
+  - pattern: "some lawmakers"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Weasel quantification hiding how many lawmakers or which parties"
+
+  - pattern: "many voters"
+    issue: "vague_group"
+    category: "vague_group"
+    rationale: "Unquantified generalization lacking polling or survey backing"
+
+  # Vague attribution
   - pattern: "some people believe"
     issue: "vague_attribution"
-    rationale: "Meaningless quantification"
+    category: "vague_attribution"
+    rationale: "Meaningless quantification that can amplify fringe views as mainstream"
+
+  - pattern: "some people say"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Unverifiable attribution that obscures the origin of a claim"
+
+  - pattern: "many people believe"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Unsubstantiated claim of widespread belief without polling evidence"
+
+  - pattern: "many believe"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Asserts broad consensus without citing evidence or who holds it"
+
+  - pattern: "some say"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Indefinite attribution avoiding responsibility for a claim"
+
+  - pattern: "many say"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Quantifies support loosely without naming sources"
+
+  - pattern: "widely believed"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Implies consensus without presenting survey or documentary proof"
+
+  - pattern: "widely seen as"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Frames a subjective interpretation as common knowledge"
+
+  - pattern: "widely viewed as"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Presents an unattributed evaluation as broadly accepted fact"
+
+  - pattern: "reports suggest"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Second-hand framing that omits which reports and how reliable they are"
+
+  - pattern: "according to reports"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Defers attribution without naming the originating outlet or document"
+
+  - pattern: "it is believed"
+    issue: "vague_attribution"
+    category: "vague_attribution"
+    rationale: "Passive voice obscures who holds the belief and why"
+
+  # Unattributed claims
+  - pattern: "reportedly"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Signals second-hand reporting without identifying the original source"
+
+  - pattern: "allegedly"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Notes an unproven claim; check whether the accuser and basis are named"
+
+  - pattern: "purportedly"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Flags a dubious or unverified claim without specifying who disputes it"
+
+  - pattern: "supposedly"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Injects skepticism or second-hand rumor without explicit attribution"
+
+  - pattern: "rumored to"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Reports unverified rumor instead of confirmed facts"
+
+  - pattern: "unconfirmed reports"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Explicitly flags claims lacking independent verification"
+
+  - pattern: "unverified reports"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Publishes claims that have not been corroborated by primary evidence"
+
+  - pattern: "sources claim"
+    issue: "unattributed_claim"
+    category: "unattributed_claim"
+    rationale: "Combines anonymous sourcing with unverified assertion"
 
 # Framing Indicators
-# Patterns that may indicate one-sided or biased framing
+# Executable heuristics for detecting one-sided, sensational, or editorial framing.
 framing_patterns:
-  - pattern: "only quotes from one political party"
-    indicator: "one_sided_quotes"
-    rationale: "May indicate framing bias"
-    
-  - pattern: "headline contradicts body"
-    indicator: "misleading_headline"
-    rationale: "May indicate clickbait or bias in emphasis"
-    
-  - pattern: "unattributed opinion in news section"
-    indicator: "opinion_in_news"
-    rationale: "Opinion should be clearly marked"
+  - indicator: "misleading_headline"
+    category: "headline_framing"
+    rationale: "Headline uses strong emotional language absent from the article opening"
+    confidence: "low"
+    opening_words: 100
+    strong_words:
+      - "shocking"
+      - "stunning"
+      - "outrage"
+      - "bombshell"
+      - "explosive"
+      - "jaw-dropping"
+      - "destroyed"
+      - "annihilated"
+      - "meltdown"
+      - "fiasco"
+      - "debacle"
+      - "disaster"
+      - "slammed"
+      - "blasted"
+      - "eviscerated"
+      - "unhinged"
+      - "betrayal"
+      - "cover-up"
+      - "hoax"
+      - "witch hunt"
+
+  - indicator: "sensational_headline"
+    category: "sensational_headline"
+    rationale: "Headline uses clickbait cues or excessive ALL-CAPS emphasis to drive urgency"
+    confidence: "low"
+    patterns:
+      - "here's why"
+      - "what you need to know"
+      - "you won't believe"
+      - "this is why"
+      - "the truth about"
+      - "what they don't want you to know"
+      - "everything you need to know"
+    min_all_caps_words: 2
+    caps_allowlist:
+      - "AI"
+      - "AP"
+      - "ASEAN"
+      - "BBC"
+      - "BRICS"
+      - "CDC"
+      - "CEO"
+      - "CFO"
+      - "CIA"
+      - "CNN"
+      - "DC"
+      - "DHS"
+      - "DNA"
+      - "DOJ"
+      - "DPRK"
+      - "DW"
+      - "EPA"
+      - "EU"
+      - "FBI"
+      - "FDA"
+      - "FIFA"
+      - "FTC"
+      - "GDP"
+      - "GOP"
+      - "HIV"
+      - "ICE"
+      - "IDF"
+      - "IMF"
+      - "IRS"
+      - "LA"
+      - "LGBT"
+      - "LGBTQ"
+      - "MLB"
+      - "MP"
+      - "NASA"
+      - "NATO"
+      - "NBA"
+      - "NFL"
+      - "NHL"
+      - "NPR"
+      - "NY"
+      - "NYC"
+      - "OPEC"
+      - "PM"
+      - "PRC"
+      - "ROK"
+      - "SEC"
+      - "TV"
+      - "UAE"
+      - "UEFA"
+      - "UK"
+      - "UN"
+      - "UNRWA"
+      - "US"
+      - "USA"
+      - "WHO"
+
+  - indicator: "one_sided_quotes"
+    category: "one_sided_framing"
+    rationale: "Attributes stance claims to one political or institutional camp without counter-perspective markers"
+    confidence: "medium"
+    min_words: 50
+    camp_pairs:
+      - side_a: ["democrats", "democrat", "liberals", "progressives"]
+        side_b: ["republicans", "republican", "conservatives", "gop"]
+      - side_a: ["administration", "white house", "government officials", "ministry"]
+        side_b: ["critics", "opposition", "opponents", "protesters", "detractors"]
+    attribution_verbs:
+      - "say"
+      - "said"
+      - "argue"
+      - "argued"
+      - "claim"
+      - "claimed"
+      - "warn"
+      - "warned"
+      - "insist"
+      - "insisted"
+      - "contend"
+      - "contended"
+    balance_markers:
+      - "however"
+      - "although"
+      - "on the other hand"
+      - "in contrast"
+      - "responded"
+      - "denied"
+      - "disputed"
+      - "rejected"
+      - "pushed back"
+      - "declined to comment"
+      - "did not respond"
+
+  - indicator: "opinion_in_news"
+    category: "opinion_framing"
+    rationale: "Contains unhedged evaluative or prescriptive language typical of commentary rather than straight news"
+    confidence: "medium"
+    patterns:
+      - "obviously"
+      - "clearly"
+      - "undeniably"
+      - "unquestionably"
+      - "everyone knows"
+      - "no one can deny"
+      - "needless to say"
+      - "it is clear that"
+      - "it is obvious that"
+      - "the truth is"
+      - "there is no doubt"
+      - "we must"
+      - "only way to"
+      - "fails to"
+      - "refuses to"
+
+  - indicator: "absolutist_framing"
+    category: "absolutist_language"
+    rationale: "Uses sweeping superlatives or absolutist certainty that flatten nuance"
+    confidence: "medium"
+    patterns:
+      - "worst in history"
+      - "greatest ever"
+      - "total disaster"
+      - "complete failure"
+      - "utter failure"
+      - "nothing more than"
+      - "nothing less than"
+      - "without a doubt"
+      - "beyond a shadow of a doubt"
+      - "always fails"
+      - "never works"
+
+  - indicator: "false_dichotomy"
+    category: "binary_framing"
+    rationale: "Reduces a complex issue to strictly two opposing options"
+    confidence: "medium"
+    patterns:
+      - "only two choices"
+      - "no middle ground"
+      - "with us or against us"
+      - "love it or leave it"
+      - "either you're with"
+      - "you either support"
+
+  - indicator: "scare_quotes"
+    category: "evaluative_framing"
+    rationale: "Uses distancing qualifiers that cast doubt on a label or claim without attribution"
+    confidence: "low"
+    patterns:
+      - "so-called"
+      - "self-proclaimed"
 
 # Omission Indicators
-# Things that might signal bias by omission
+# Executable heuristics flagging potential bias by omission or missing context.
 omission_flags:
   - indicator: "missing_counterargument"
-    description: "Strong claim without presenting opposing view"
-    
+    category: "missing_counterargument"
+    description: "Strong partisan, superlative, or evaluative claim without opposing-view markers"
+    rationale: "Substantive articles making strong or contested claims benefit from representing opposing views"
+    confidence: "low"
+    min_words: 35
+    claim_markers:
+      - "radical"
+      - "woke"
+      - "socialist"
+      - "fascist"
+      - "draconian"
+      - "disastrous"
+      - "catastrophic"
+      - "worst"
+      - "unacceptable"
+      - "corrupt"
+      - "reckless"
+      - "dangerous"
+      - "shameless"
+      - "blatant"
+      - "total disaster"
+      - "complete failure"
+      - "obviously"
+      - "undeniably"
+      - "everyone knows"
+      - "we must"
+    counter_markers:
+      - "however"
+      - "although"
+      - "though"
+      - "but"
+      - "yet"
+      - "while"
+      - "whereas"
+      - "on the other hand"
+      - "in contrast"
+      - "critics"
+      - "opponents"
+      - "supporters"
+      - "defenders"
+      - "advocates"
+      - "denied"
+      - "disputed"
+      - "rejected"
+      - "responded"
+      - "declined to comment"
+      - "did not respond"
+      - "rebutted"
+      - "countered"
+      - "despite"
+      - "nonetheless"
+
   - indicator: "missing_context"
-    description: "Statistical claim without baseline or comparison"
-    
+    category: "missing_context"
+    description: "Statistical, polling, or sharp-change claim without baseline or comparison context"
+    rationale: "Quantitative and polling claims require baseline comparisons or methodology to avoid distortion"
+    confidence: "low"
+    context_markers:
+      - "compared to"
+      - "compared with"
+      - "baseline"
+      - "previous"
+      - "last year"
+      - "year earlier"
+      - "a year ago"
+      - "up from"
+      - "down from"
+      - "average"
+      - "median"
+      - "margin of error"
+      - "sample size"
+      - "respondents"
+      - "surveyed"
+      - "over the past"
+      - "historical"
+    attribution_markers:
+      - "according to"
+      - "data from"
+      - "report by"
+      - "report from"
+      - "study by"
+      - "study found"
+      - "survey by"
+      - "poll by"
+      - "census"
+      - "bureau"
+      - "ministry"
+      - "department"
+      - "agency"
+      - "university"
+      - "institute"
+      - "official figures"
+      - "statistics"
+
   - indicator: "missing_outcome"
-    description: "Report on prediction without checking if it happened"
+    category: "missing_outcome"
+    description: "Report citing a past pledge or prediction without checking its outcome"
+    rationale: "Revisiting past deadlines or forecasts without reporting outcomes omits accountability context"
+    confidence: "low"
+    prediction_markers:
+      - "pledged to"
+      - "promised to"
+      - "vowed to"
+      - "predicted that"
+      - "projected that"
+      - "forecast that"
+      - "was supposed to"
+      - "was expected to"
+      - "set a deadline"
+    past_markers:
+      - "last year"
+      - "months ago"
+      - "earlier this year"
+      - "by 2020"
+      - "by 2021"
+      - "by 2022"
+      - "by 2023"
+      - "by 2024"
+      - "by 2025"
+    outcome_markers:
+      - "achieved"
+      - "met the"
+      - "missed the"
+      - "failed to meet"
+      - "fell short"
+      - "succeeded"
+      - "completed"
+      - "delayed"
+      - "extended"
+      - "delivered"
+      - "resulted in"
+      - "outcome"
+      - "fulfilled"
+      - "abandoned"
+      - "reversed"
+      - "canceled"
+      - "cancelled"
+      - "whether"
+
+  - indicator: "missing_right_of_reply"
+    category: "missing_right_of_reply"
+    description: "Serious allegation or accusation without response or comment attempt noted"
+    rationale: "Standard journalistic fairness notes the subject's response or that comment was sought"
+    confidence: "low"
+    min_words: 40
+    exclude_context:
+      - "\\b(?:unknown|unidentified|unnamed)\\s+(?:suspect|attacker|assailant|gunman|perpetrator)\\b"
+    allegation_markers:
+      - "accused of"
+      - "alleged that"
+      - "charged with"
+      - "sued for"
+      - "blamed for"
+      - "under investigation for"
+      - "defrauded"
+      - "misled"
+    reply_markers:
+      - "responded"
+      - "denied"
+      - "rejected"
+      - "disputed"
+      - "declined to comment"
+      - "did not respond"
+      - "did not immediately respond"
+      - "could not be reached"
+      - "reached for comment"
+      - "spokesperson said"
+      - "spokeswoman said"
+      - "attorney said"
+      - "lawyer said"
+      - "representative said"
+      - "in a statement"
+      - "pleaded"
+      - "defended"
+      - "apologized"
+      - "acknowledged"
+      - "admitted"
 
 # Detection Settings
 settings:
@@ -101,19 +1167,18 @@ settings:
     attribution_issues: 1.5
     framing_patterns: 2.0
     omission_flags: 1.5
-  
+
   # Confidence thresholds
   confidence_levels:
     high: 3.0    # Total weighted score
     medium: 1.5
     low: 0.5
-  
+
   # Context windows for pattern matching
   context_window_words: 50
 
 # Important Notes:
 # - These rules WILL have false positives
-# - Context matters - not all loaded words indicate bias
-# - These are starting heuristics, not comprehensive
+# - Context matters - not all flagged words indicate bias
 # - Rules should be refined based on real-world performance
 # - No rule-based system can catch all bias
