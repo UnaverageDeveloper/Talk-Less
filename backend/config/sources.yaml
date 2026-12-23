@@ -1,0 +1,107 @@
+# News Source Configuration
+#
+# This file defines which news sources Talk-Less monitors.
+# All changes to this file must include rationale.
+#
+# Source Selection Criteria:
+# 1. Editorial transparency
+# 2. Fact-checking track record
+# 3. Diverse perspectives
+# 4. Consistent publication
+# 5. RSS/API availability
+
+sources:
+  - name: "BBC News (World)"
+    url: "https://feeds.bbci.co.uk/news/world/rss.xml"
+    type: "rss"
+    documented_lean: "center"
+    rationale: "UK public service broadcaster with global reporting footprint and published editorial guidelines"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "NPR News"
+    url: "https://feeds.npr.org/1001/rss.xml"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "US public media organization with published ethics handbook and corrections policy"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "The Guardian (World)"
+    url: "https://www.theguardian.com/world/rss"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "Reader-supported international outlet with open editorial standards and corrections column"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Christian Science Monitor"
+    url: "https://rss.csmonitor.com/feeds/all"
+    type: "rss"
+    documented_lean: "center"
+    rationale: "Independent non-profit international news organization focused on explanatory reporting"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Fox News (Latest)"
+    url: "https://moxie.foxnews.com/google-publisher/latest.xml"
+    type: "rss"
+    documented_lean: "right"
+    rationale: "Major US conservative-leaning outlet included for ideological perspective diversity"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "New York Post"
+    url: "https://nypost.com/feed/"
+    type: "rss"
+    documented_lean: "center-right"
+    rationale: "High-circulation US right-leaning outlet providing differing framing on domestic and policy stories"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Deutsche Welle"
+    url: "https://rss.dw.com/rdf/rss-en-top"
+    type: "rss"
+    documented_lean: "center"
+    rationale: "German international public broadcaster offering European global coverage perspective"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Al Jazeera English"
+    url: "https://www.aljazeera.com/xml/rss/all.xml"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "International broadcaster providing Middle East and Global South perspective"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+# Source Selection Rules
+selection_rules:
+  min_sources_per_summary: 2
+  require_diverse_leans: true
+  max_article_age_hours: 48
+  min_credibility_score: 70
