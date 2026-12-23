@@ -230,7 +230,7 @@ loaded_words:
     category: "emotional_noun"
     rationale: "Sensational metaphor when used outside literal physics or blasts"
     exclude_context:
-      - "\\b(?:blast|explosion|asteroid|meteor|earthquake|seismic|sonic|explosion)\\b"
+      - "\\b(?:blast|explosion|asteroid|meteor|earthquake|seismic|sonic)\\b"
 
   - word: "war of words"
     category: "emotional_noun"
