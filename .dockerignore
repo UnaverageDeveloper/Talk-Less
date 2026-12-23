@@ -22,6 +22,15 @@ venv/
 env/
 ENV/
 
+# Frontend build artifacts & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime data & databases
+data/
+*.db
+*.sqlite*
+
 # IDEs
 .vscode/
 .idea/

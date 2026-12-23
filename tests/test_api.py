@@ -206,6 +206,13 @@ class TestTransparencyEndpoint:
         assert data["pipeline_stats"]["articles_fetched"] == 2
         assert data["pipeline_stats"]["summaries_generated"] == 1
         assert data["totals"]["summaries"] == 1
+        config = data["configuration"]
+        assert config["loaded_word_rules"] > 0
+        assert config["attribution_rules"] > 0
+        assert config["framing_rules"] > 0
+        assert config["omission_rules"] > 0
+        assert config["clustering_method"] == "agglomerative"
+        assert config["tfidf_similarity_threshold"] == 0.2
         assert data["principles"]["no_tracking"] is True
         assert data["principles"]["no_personalization"] is True
         assert data["principles"]["no_monetization"] is True
