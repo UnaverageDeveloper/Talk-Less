@@ -33,9 +33,11 @@ from sqlalchemy.pool import StaticPool
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_DATABASE_URL = "sqlite:///./talkless.db"
+
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite:///./talkless.db",
+    DEFAULT_DATABASE_URL,
 )
 
 
@@ -58,6 +60,7 @@ _db_initialized = False
 def configure_database(database_url: str) -> None:
     """Reconfigure the active database engine and session factory (primarily for tests)."""
     global DATABASE_URL, engine, SessionLocal, _db_initialized
+    engine.dispose()
     DATABASE_URL = database_url
     engine = _create_engine_for_url(database_url)
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

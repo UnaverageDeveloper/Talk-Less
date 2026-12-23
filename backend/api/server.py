@@ -25,13 +25,22 @@ No user tracking, no personalization, no authentication.
 
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, List
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -75,6 +84,152 @@ app.add_middleware(
 )
 
 
+KNOWN_PIPELINE_STATUSES = ("running", "completed", "failed")
+
+# Dedicated registry exposing only non-PII operational metrics (no user/IP/cookie labels).
+METRICS_REGISTRY = CollectorRegistry()
+HTTP_REQUESTS_TOTAL = Counter(
+    "talkless_http_requests_total",
+    "Total HTTP requests handled by the Talk-Less API",
+    ["method", "route", "status"],
+    registry=METRICS_REGISTRY,
+)
+HTTP_REQUEST_DURATION_SECONDS = Histogram(
+    "talkless_http_request_duration_seconds",
+    "HTTP request latency in seconds",
+    ["method", "route", "status"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+    registry=METRICS_REGISTRY,
+)
+TOTAL_SUMMARIES_GAUGE = Gauge(
+    "talkless_summaries_total",
+    "Total number of stored news summaries",
+    registry=METRICS_REGISTRY,
+)
+TOTAL_SOURCE_ARTICLES_GAUGE = Gauge(
+    "talkless_source_articles_total",
+    "Total number of stored source articles",
+    registry=METRICS_REGISTRY,
+)
+TOTAL_BIAS_INDICATORS_GAUGE = Gauge(
+    "talkless_bias_indicators_total",
+    "Total number of stored bias indicators",
+    registry=METRICS_REGISTRY,
+)
+TOTAL_PIPELINE_RUNS_GAUGE = Gauge(
+    "talkless_pipeline_runs_total",
+    "Total number of recorded pipeline runs",
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_STATUS_GAUGE = Gauge(
+    "talkless_pipeline_last_run_status",
+    "Status of the latest pipeline run (1 for current status, 0 otherwise)",
+    ["status"],
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_TIMESTAMP_GAUGE = Gauge(
+    "talkless_pipeline_last_run_timestamp_seconds",
+    "Unix timestamp of the latest pipeline run completion or start",
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_ARTICLES_FETCHED_GAUGE = Gauge(
+    "talkless_pipeline_last_run_articles_fetched",
+    "Articles fetched in the latest pipeline run",
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_ARTICLES_GROUPED_GAUGE = Gauge(
+    "talkless_pipeline_last_run_articles_grouped",
+    "Articles grouped in the latest pipeline run",
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_SUMMARIES_GENERATED_GAUGE = Gauge(
+    "talkless_pipeline_last_run_summaries_generated",
+    "Summaries generated in the latest pipeline run",
+    registry=METRICS_REGISTRY,
+)
+PIPELINE_LAST_RUN_BIAS_INDICATORS_FOUND_GAUGE = Gauge(
+    "talkless_pipeline_last_run_bias_indicators_found",
+    "Bias indicators found in the latest pipeline run",
+    registry=METRICS_REGISTRY,
+)
+
+
+def _to_unix_timestamp(dt: datetime | None) -> float:
+    """Convert a naive-UTC or timezone-aware datetime to a Unix timestamp."""
+    if dt is None:
+        return 0.0
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).timestamp()
+    return dt.astimezone(timezone.utc).timestamp()
+
+
+def _refresh_db_metrics(db: Session) -> None:
+    """Refresh database-backed Prometheus gauges with current aggregate counts."""
+    TOTAL_SUMMARIES_GAUGE.set(db.query(func.count(Summary.id)).scalar() or 0)
+    TOTAL_SOURCE_ARTICLES_GAUGE.set(
+        db.query(func.count(SourceArticle.id)).scalar() or 0
+    )
+    TOTAL_BIAS_INDICATORS_GAUGE.set(
+        db.query(func.count(BiasIndicatorRecord.id)).scalar() or 0
+    )
+    TOTAL_PIPELINE_RUNS_GAUGE.set(db.query(func.count(PipelineRun.id)).scalar() or 0)
+
+    latest_run = (
+        db.query(PipelineRun)
+        .order_by(PipelineRun.started_at.desc(), PipelineRun.id.desc())
+        .first()
+    )
+    PIPELINE_LAST_RUN_STATUS_GAUGE.clear()
+    active_status = latest_run.status if latest_run else None
+    for status_name in KNOWN_PIPELINE_STATUSES:
+        PIPELINE_LAST_RUN_STATUS_GAUGE.labels(status=status_name).set(
+            1.0 if active_status == status_name else 0.0
+        )
+    if active_status and active_status not in KNOWN_PIPELINE_STATUSES:
+        PIPELINE_LAST_RUN_STATUS_GAUGE.labels(status=active_status).set(1.0)
+
+    if latest_run:
+        PIPELINE_LAST_RUN_TIMESTAMP_GAUGE.set(
+            _to_unix_timestamp(latest_run.completed_at or latest_run.started_at)
+        )
+        PIPELINE_LAST_RUN_ARTICLES_FETCHED_GAUGE.set(latest_run.articles_fetched or 0)
+        PIPELINE_LAST_RUN_ARTICLES_GROUPED_GAUGE.set(latest_run.articles_grouped or 0)
+        PIPELINE_LAST_RUN_SUMMARIES_GENERATED_GAUGE.set(
+            latest_run.summaries_generated or 0
+        )
+        PIPELINE_LAST_RUN_BIAS_INDICATORS_FOUND_GAUGE.set(
+            latest_run.bias_indicators_found or 0
+        )
+    else:
+        PIPELINE_LAST_RUN_TIMESTAMP_GAUGE.set(0.0)
+        PIPELINE_LAST_RUN_ARTICLES_FETCHED_GAUGE.set(0.0)
+        PIPELINE_LAST_RUN_ARTICLES_GROUPED_GAUGE.set(0.0)
+        PIPELINE_LAST_RUN_SUMMARIES_GENERATED_GAUGE.set(0.0)
+        PIPELINE_LAST_RUN_BIAS_INDICATORS_FOUND_GAUGE.set(0.0)
+
+
+@app.middleware("http")
+async def record_http_metrics(request: Request, call_next):
+    """Record non-PII HTTP request count and latency using route templates."""
+    start_time = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        duration = time.perf_counter() - start_time
+        route = request.scope.get("route")
+        route_label = getattr(route, "path", None) or "unmatched"
+        status_label = str(status_code)
+        HTTP_REQUESTS_TOTAL.labels(
+            method=request.method, route=route_label, status=status_label
+        ).inc()
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            method=request.method, route=route_label, status=status_label
+        ).observe(duration)
+
+
 @app.get("/")
 async def root():
     """Root endpoint - provides API information."""
@@ -97,6 +252,7 @@ async def root():
             "/transparency": "System transparency data",
             "/about": "About the platform",
             "/health": "Service health check",
+            "/metrics": "Prometheus operational metrics (non-PII)",
         },
         "documentation": "/docs",
     }
@@ -340,6 +496,17 @@ async def health_check(db: Session = Depends(get_db)):
         "database": "connected",
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }
+
+
+@app.get("/metrics")
+async def metrics(db: Session = Depends(get_db)):
+    """Expose non-PII Prometheus metrics for operational monitoring."""
+    _refresh_db_metrics(db)
+    return Response(
+        content=generate_latest(METRICS_REGISTRY),
+        media_type=CONTENT_TYPE_LATEST,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.exception_handler(404)
