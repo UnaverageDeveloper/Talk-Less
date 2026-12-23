@@ -12,7 +12,7 @@ import About from './About';
 describe('About', () => {
   test('renders mission, principles, methodology steps, and internal links', () => {
     render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <About />
       </MemoryRouter>
     );

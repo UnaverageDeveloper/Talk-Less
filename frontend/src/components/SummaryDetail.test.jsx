@@ -12,10 +12,7 @@ import SummaryDetail from './SummaryDetail';
 
 function renderDetail(id = 'abc-123') {
   return render(
-    <MemoryRouter
-      initialEntries={[`/summary/${id}`]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={[`/summary/${id}`]}>
       <Routes>
         <Route path="/summary/:id" element={<SummaryDetail />} />
         <Route path="/" element={<div>Home</div>} />

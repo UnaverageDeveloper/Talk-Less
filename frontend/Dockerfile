@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Talk-Less Contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app/frontend
 COPY frontend/package.json ./

@@ -12,7 +12,7 @@ import SummaryList from './SummaryList';
 
 function renderWithRouter(ui) {
   return render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       {ui}
     </MemoryRouter>
   );
