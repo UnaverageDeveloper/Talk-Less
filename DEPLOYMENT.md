@@ -15,7 +15,9 @@
 - Docker 20.10+ and Docker Compose 2.0+
 - At least 2GB RAM
 - At least 10GB disk space
-- OpenAI API key OR Anthropic API key (for LLM summarization)
+
+### Optional
+- OpenAI API key, Anthropic API key, or local Ollama server (`OLLAMA_BASE_URL`) for LLM summarization (otherwise the pipeline uses deterministic cited extractive fallback)
 
 ### Recommended
 - 4GB+ RAM for production
@@ -42,32 +44,37 @@ cp .env.example .env
 nano .env  # or use your preferred editor
 ```
 
-Required variables in `.env`:
+Example `.env` variables:
 ```env
 DB_PASSWORD=your_secure_password_here
+# Optional LLM configuration (falls back to extractive synthesis if unset)
 OPENAI_API_KEY=sk-your-openai-key-here
-# OR
-ANTHROPIC_API_KEY=sk-ant-your-anthropic-key-here
+# ANTHROPIC_API_KEY=sk-ant-your-anthropic-key-here
+# OLLAMA_BASE_URL=http://host.docker.internal:11434
+# PIPELINE_INTERVAL_MINUTES=30
 ```
 
 ### 3. Start Services
 
+`docker-compose.yml` runs 6 services: `redis`, `postgres`, `api` (runs `alembic upgrade head` before starting `uvicorn`), `celery-worker`, `celery-beat`, and `frontend` (Vite production build in `dist/` built on `node:22-alpine` and served by nginx on port `3000:80`).
+
 ```bash
 # Start all services
-docker-compose up -d
+docker compose up -d
 
 # Check status
-docker-compose ps
+docker compose ps
 
 # View logs
-docker-compose logs -f
+docker compose logs -f
 ```
 
 ### 4. Verify Installation
 
 ```bash
-# Check API health
+# Check API health and Prometheus metrics
 curl http://localhost:8000/health
+curl http://localhost:8000/metrics
 
 # Access API documentation
 open http://localhost:8000/docs
@@ -87,15 +94,20 @@ open http://localhost:8000/docs
 │   HTTPS, Rate Limiting, Caching     │
 └──────┬──────────────────────────────┘
        │
-┌──────▼───────────┐    ┌──────────────┐
-│   Talk-Less API  │───▶│    Redis     │
-│   (FastAPI)      │    │   (Cache)    │
-└──────┬───────────┘    └──────────────┘
-       │
-┌──────▼───────────┐    ┌──────────────┐
-│ Pipeline Runner  │───▶│  PostgreSQL  │
-│  (Scheduled)     │    │  (Storage)   │
-└──────────────────┘    └──────────────┘
+┌──────▼───────────┐    ┌──────────────────┐
+│   Talk-Less API  │───▶│      Redis       │
+│  (FastAPI +      │    │ (Cache + Celery) │
+│   /metrics)      │    └────────▲─────────┘
+└──────┬───────────┘             │
+       │                ┌────────┴─────────┐
+       │                │   celery-beat    │
+       │                │   (Scheduler)    │
+       │                └────────┬─────────┘
+       ▼                         │
+┌──────────────────┐    ┌────────▼─────────┐
+│    PostgreSQL    │◀───│  celery-worker   │
+│ (Alembic Schema) │    │ (Pipeline Runs)  │
+└──────────────────┘    └──────────────────┘
 ```
 
 ### Step 1: Server Setup
@@ -271,40 +283,49 @@ chmod +x /opt/talkless/update.sh
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `DB_PASSWORD` | Yes | - | PostgreSQL password |
-| `OPENAI_API_KEY` | Yes* | - | OpenAI API key for GPT-4 |
-| `ANTHROPIC_API_KEY` | Yes* | - | Anthropic API key for Claude |
-| `LOG_LEVEL` | No | INFO | Logging level (DEBUG/INFO/WARNING/ERROR) |
-| `REDIS_URL` | No | redis://redis:6379/0 | Redis connection URL |
-| `DATABASE_URL` | No | (auto-configured) | PostgreSQL connection URL |
+| `DB_PASSWORD` | Yes | `changeme` | PostgreSQL password |
+| `OPENAI_API_KEY` | No* | - | OpenAI API key for `gpt-*` models |
+| `ANTHROPIC_API_KEY` | No* | - | Anthropic API key for `claude-*` models |
+| `OLLAMA_BASE_URL` | No* | `http://localhost:11434` | Ollama server URL when `model` is `ollama/<name>` |
+| `LOG_LEVEL` | No | `INFO` | Logging level (`DEBUG`/`INFO`/`WARNING`/`ERROR`) |
+| `REDIS_URL` | No | `redis://redis:6379/0` | Redis connection URL (article cache and Celery fallback) |
+| `DATABASE_URL` | No | `sqlite:///./talkless.db` | SQLAlchemy / Alembic DB URL (auto-set to PostgreSQL in Compose) |
+| `CELERY_BROKER_URL` | No | `REDIS_URL` | Celery broker URL |
+| `CELERY_RESULT_BACKEND` | No | `REDIS_URL` | Celery result backend URL |
+| `PIPELINE_INTERVAL_MINUTES` | No | `30` | Celery Beat interval between scheduled pipeline runs |
+| `VITE_API_URL` | No | `/api` (Docker) / `http://localhost:8000` (dev) | Frontend build-time API base URL (`frontend/Dockerfile` ARG) |
 
-*At least one LLM API key required
+\*If no LLM key or Ollama model is configured, the pipeline falls back to deterministic cited extractive synthesis when `fallback_to_extractive: true`.
 
 ### Pipeline Configuration
 
 Edit `backend/config/pipeline_config.yaml`:
 
 ```yaml
-# How often to fetch articles (in minutes)
-ingestion:
-  fetch_interval: 30
-  max_articles_per_source: 100
-
 # Article grouping settings
 comparison:
   min_articles_per_group: 2
   similarity_threshold: 0.7
+  clustering_method: "agglomerative"   # "agglomerative" or legacy "dbscan"
+  clustering_linkage: "complete"       # "complete" or "average"
+  tfidf_similarity_threshold: 0.20
+  embedding_model: "all-MiniLM-L6-v2"  # or "tfidf"
+  max_articles_per_group: 10
 
 # Summarization settings
 summarization:
-  model: "gpt-4"  # or "claude-3-opus-20240229"
+  model: "gpt-4"                       # "gpt-4", "claude-...", "ollama/<name>", or "extractive"
   temperature: 0.3
   max_summary_length: 1000
+  min_summary_length: 200
+  require_citations: true
+  fallback_to_extractive: true
 
 # Bias detection thresholds
 bias_detection:
   enabled: true
   min_confidence: "low"
+  generate_reports: true
 ```
 
 ### Adding News Sources
@@ -314,11 +335,15 @@ Edit `backend/config/sources.yaml`:
 ```yaml
 sources:
   - name: "Your News Source"
-    type: "rss"
     url: "https://example.com/rss"
-    bias_estimate: "center"
+    type: "rss"
+    documented_lean: "center"
     rationale: "Well-established, fact-focused reporting"
-    enabled: true
+    fact_check_rating: "high"
+    added_date: "2026-12-24"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
 ```
 
 ## Monitoring
@@ -343,35 +368,40 @@ docker-compose exec postgres pg_isready -U talkless
 docker-compose logs -f
 
 # View specific service
-docker-compose logs -f api
-docker-compose logs -f pipeline
+docker compose logs -f api
+docker compose logs -f celery-worker
+docker compose logs -f celery-beat
 
 # View last 100 lines
-docker-compose logs --tail=100 api
+docker compose logs --tail=100 api
 ```
 
 ### Metrics
 
-Monitor key metrics:
-- API response times
-- Pipeline execution time
-- Database size
-- Cache hit rate
-- LLM API costs
+The API exposes non-PII Prometheus metrics at `GET /metrics` (no cookies, user, or IP labels):
+
+```bash
+curl http://localhost:8000/metrics
+```
+
+Exposed series include:
+- `talkless_http_requests_total` and `talkless_http_request_duration_seconds` (by `method`, route template, `status`)
+- `talkless_summaries_total`, `talkless_source_articles_total`, `talkless_bias_indicators_total`, `talkless_pipeline_runs_total`
+- Latest pipeline run status (`running`/`completed`/`failed`), timestamp, and item counts
 
 ## Troubleshooting
 
 ### Pipeline Not Running
 
 ```bash
-# Check pipeline logs
-docker-compose logs pipeline
+# Check Celery worker and Beat logs
+docker compose logs celery-worker celery-beat
 
 # Manually trigger pipeline
-docker-compose exec pipeline python backend/pipeline/run.py
+docker compose exec celery-worker python -m backend.pipeline.run
 
 # Check environment variables
-docker-compose exec pipeline env | grep -E '(OPENAI|ANTHROPIC|DATABASE|REDIS)'
+docker compose exec celery-worker env | grep -E '(OPENAI|ANTHROPIC|OLLAMA|DATABASE|REDIS|CELERY|PIPELINE)'
 ```
 
 ### API Not Responding
