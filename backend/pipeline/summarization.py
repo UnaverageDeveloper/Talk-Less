@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import openai
+import requests
 from anthropic import Anthropic
 
 from .comparison import ArticleGroup
@@ -121,8 +122,33 @@ class ArticleSummarizer:
 
         self.openai_client = None
         self.anthropic_client = None
+        self.ollama_base_url: Optional[str] = None
+        self.ollama_model_name: Optional[str] = None
+        self.ollama_enabled = False
 
-        if "gpt" in self.model.lower():
+        model_lower = self.model.lower()
+        if model_lower.startswith("ollama/"):
+            ollama_model_name = self.model.split("/", 1)[1].strip()
+            if ollama_model_name:
+                base_url = (
+                    os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip()
+                    or "http://localhost:11434"
+                )
+                self.ollama_base_url = base_url.rstrip("/")
+                self.ollama_model_name = ollama_model_name
+                self.ollama_enabled = True
+                logger.info(
+                    "Initialized ArticleSummarizer with Ollama model: %s (%s)",
+                    self.ollama_model_name,
+                    self.ollama_base_url,
+                )
+            else:
+                logger.warning(
+                    "Invalid Ollama model specification '%s'; expected 'ollama/<name>'",
+                    self.model,
+                )
+
+        elif "gpt" in model_lower:
             api_key = os.getenv("OPENAI_API_KEY")
             if api_key:
                 self.openai_client = openai.OpenAI(api_key=api_key)
@@ -139,7 +165,7 @@ class ArticleSummarizer:
                     ),
                 )
 
-        elif "claude" in self.model.lower():
+        elif "claude" in model_lower:
             api_key = os.getenv("ANTHROPIC_API_KEY")
             if api_key:
                 self.anthropic_client = Anthropic(api_key=api_key)
@@ -155,7 +181,7 @@ class ArticleSummarizer:
                         else "LLM summarization unavailable"
                     ),
                 )
-        elif self.model.lower() != "extractive":
+        elif model_lower != "extractive":
             logger.warning(f"Unknown model '{self.model}'")
 
     def generate_summary(
@@ -176,7 +202,9 @@ class ArticleSummarizer:
         logger.info(f"Generating summary for topic: {group.topic}")
         perspective_analysis = perspective_analysis or {}
 
-        has_llm_client = bool(self.openai_client or self.anthropic_client)
+        has_llm_client = bool(
+            self.openai_client or self.anthropic_client or self.ollama_enabled
+        )
         if not has_llm_client or self.model.lower() == "extractive":
             if self.fallback_to_extractive or self.model.lower() == "extractive":
                 return self._generate_extractive_summary(group, perspective_analysis)
@@ -368,6 +396,31 @@ Begin your summary now:"""
     def _call_llm(self, prompt: str) -> Optional[str]:
         """Call the configured LLM to generate summary."""
         try:
+            if self.ollama_enabled and self.ollama_model_name and self.ollama_base_url:
+                ollama_response = requests.post(
+                    f"{self.ollama_base_url}/api/chat",
+                    json={
+                        "model": self.ollama_model_name,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "You are a precise, unbiased news summarization system.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "stream": False,
+                        "options": {"temperature": self.temperature},
+                    },
+                    timeout=60,
+                )
+                ollama_response.raise_for_status()
+                payload = ollama_response.json()
+                message = payload.get("message") if isinstance(payload, dict) else None
+                content = message.get("content") if isinstance(message, dict) else None
+                if isinstance(content, str) and content.strip():
+                    return content.strip()
+                return None
+
             if "gpt" in self.model.lower() and self.openai_client:
                 openai_response = self.openai_client.chat.completions.create(
                     model=self.model,
