@@ -443,8 +443,16 @@ async def get_transparency(
             "similarity_threshold": pipeline_cfg.get("comparison", {}).get(
                 "similarity_threshold", 0.7
             ),
+            "clustering_method": pipeline_cfg.get("comparison", {}).get(
+                "clustering_method", "agglomerative"
+            ),
+            "tfidf_similarity_threshold": pipeline_cfg.get("comparison", {}).get(
+                "tfidf_similarity_threshold", 0.2
+            ),
             "loaded_word_rules": len(bias_rules.get("loaded_words", [])),
             "attribution_rules": len(bias_rules.get("attribution_issues", [])),
+            "framing_rules": len(bias_rules.get("framing_patterns", [])),
+            "omission_rules": len(bias_rules.get("omission_flags", [])),
         },
         "system_info": {
             "version": "0.1.0",

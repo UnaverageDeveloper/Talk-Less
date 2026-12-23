@@ -49,6 +49,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       PIPELINE_CONFIG_PATH: /app/backend/config/pipeline_config.yaml
       SOURCES_CONFIG_PATH: /app/backend/config/sources.yaml
       BIAS_CONFIG_PATH: /app/backend/config/bias_indicators.yaml
@@ -84,6 +85,7 @@ services:
       PIPELINE_INTERVAL_MINUTES: ${PIPELINE_INTERVAL_MINUTES:-30}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       PIPELINE_CONFIG_PATH: /app/backend/config/pipeline_config.yaml
       SOURCES_CONFIG_PATH: /app/backend/config/sources.yaml
       BIAS_CONFIG_PATH: /app/backend/config/bias_indicators.yaml

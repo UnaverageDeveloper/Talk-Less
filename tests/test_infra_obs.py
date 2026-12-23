@@ -299,3 +299,16 @@ class TestCeleryApp:
         expected = {"run_id": 42, "status": "completed"}
         monkeypatch.setattr("backend.pipeline.run.run_pipeline", lambda: expected)
         assert celery_module.run_pipeline_task() == expected
+
+
+class TestTransparencyConfigFields:
+    """Tests ensuring /transparency exposes complete rule and clustering config."""
+
+    def test_transparency_exposes_framing_omission_and_clustering(self, client):
+        response = client.get("/transparency")
+        assert response.status_code == 200
+        config = response.json()["configuration"]
+        assert config["framing_rules"] == 7
+        assert config["omission_rules"] == 4
+        assert config["clustering_method"] == "agglomerative"
+        assert config["tfidf_similarity_threshold"] == 0.2
