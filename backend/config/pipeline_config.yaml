@@ -47,8 +47,14 @@ comparison:
   # Similarity threshold for grouping (0-1)
   similarity_threshold: 0.7
 
+  # Clustering algorithm ("agglomerative" prevents transitive chaining; "dbscan" legacy)
+  clustering_method: "agglomerative"
+
+  # Linkage criterion for agglomerative clustering ("complete" or "average")
+  clustering_linkage: "complete"
+
   # Similarity threshold when using lightweight TF-IDF fallback
-  tfidf_similarity_threshold: 0.15
+  tfidf_similarity_threshold: 0.20
   
   # Embedding model for similarity ("all-MiniLM-L6-v2" or "tfidf")
   embedding_model: "all-MiniLM-L6-v2"
@@ -58,7 +64,8 @@ comparison:
 
 # Summarization Settings
 summarization:
-  # LLM model to use
+  # LLM model to use ("gpt-4", "claude-...", "ollama/<name>", or "extractive")
+  # For Ollama, optionally set OLLAMA_BASE_URL (default: http://localhost:11434)
   model: "gpt-4"
   
   # Temperature (0-1, lower = more deterministic)
