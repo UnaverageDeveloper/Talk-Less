@@ -2,10 +2,7 @@
 # Copyright (C) 2026 Talk-Less Contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-version: '3.8'
-
 services:
-  # Redis cache service
   redis:
     image: redis:7-alpine
     container_name: talkless-redis
@@ -21,7 +18,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # PostgreSQL database service
   postgres:
     image: postgres:15-alpine
     container_name: talkless-postgres
@@ -40,7 +36,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # Talk-Less API service
   api:
     build:
       context: .
@@ -50,22 +45,13 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Database configuration
       DATABASE_URL: postgresql://talkless:${DB_PASSWORD:-changeme}@postgres:5432/talkless
-      
-      # Redis configuration
       REDIS_URL: redis://redis:6379/0
-      
-      # LLM API keys (set in .env file)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      
-      # Pipeline configuration
       PIPELINE_CONFIG_PATH: /app/backend/config/pipeline_config.yaml
       SOURCES_CONFIG_PATH: /app/backend/config/sources.yaml
       BIAS_CONFIG_PATH: /app/backend/config/bias_indicators.yaml
-      
-      # Logging
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       redis:
@@ -82,7 +68,6 @@ services:
       retries: 3
       start_period: 40s
 
-  # Pipeline runner (scheduled job)
   pipeline:
     build:
       context: .
@@ -90,22 +75,13 @@ services:
     container_name: talkless-pipeline
     restart: unless-stopped
     environment:
-      # Database configuration
       DATABASE_URL: postgresql://talkless:${DB_PASSWORD:-changeme}@postgres:5432/talkless
-      
-      # Redis configuration
       REDIS_URL: redis://redis:6379/0
-      
-      # LLM API keys
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      
-      # Pipeline configuration
       PIPELINE_CONFIG_PATH: /app/backend/config/pipeline_config.yaml
       SOURCES_CONFIG_PATH: /app/backend/config/sources.yaml
       BIAS_CONFIG_PATH: /app/backend/config/bias_indicators.yaml
-      
-      # Logging
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       redis:
@@ -118,14 +94,26 @@ services:
     command: >
       sh -c "
         echo 'Waiting for services to be ready...';
-        sleep 30;
+        sleep 10;
         while true; do
           echo 'Running pipeline...';
-          python backend/pipeline/run.py;
+          python -m backend.pipeline.run;
           echo 'Pipeline complete. Waiting 30 minutes...';
           sleep 1800;
         done
       "
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: talkless-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   redis_data:

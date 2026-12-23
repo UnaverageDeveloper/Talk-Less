@@ -1,15 +1,14 @@
 /*
  * Talk-Less Summary List Component
- * Copyright (C) 2024 Talk-Less Contributors
+ * Copyright (C) 2026 Talk-Less Contributors
  * Licensed under AGPL-3.0-or-later
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import BiasIndicators from './BiasIndicators';
+import { fetchApi, formatDate } from '../api';
 import './SummaryList.css';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 function SummaryList() {
   const [summaries, setSummaries] = useState([]);
@@ -17,37 +16,26 @@ function SummaryList() {
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
 
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    fetchSummaries();
-  }, [page]);
-
-  const fetchSummaries = async () => {
+  const fetchSummaries = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const skip = (page - 1) * itemsPerPage;
-      const response = await fetch(
-        `${API_BASE_URL}/api/summaries?skip=${skip}&limit=${itemsPerPage}`
-      );
+      const offset = (page - 1) * itemsPerPage;
+      const data = await fetchApi(`/summaries?offset=${offset}&limit=${itemsPerPage}`);
+      const list = data.summaries || [];
+      setSummaries(list);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setSummaries(data.summaries || data);
-      
-      if (data.total !== undefined) {
-        const total = Math.ceil(data.total / itemsPerPage);
+      if (typeof data.total === 'number') {
+        const total = Math.max(1, Math.ceil(data.total / itemsPerPage));
         setTotalPages(total);
         setHasMore(page < total);
       } else {
-        setHasMore(data.length === itemsPerPage);
+        setHasMore(list.length === itemsPerPage);
       }
     } catch (err) {
       console.error('Error fetching summaries:', err);
@@ -55,7 +43,11 @@ function SummaryList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => {
+    fetchSummaries();
+  }, [fetchSummaries]);
 
   const handlePrevPage = () => {
     if (page > 1) {
@@ -69,18 +61,6 @@ function SummaryList() {
       setPage(page + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return 'Unknown date';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
   };
 
   if (loading && summaries.length === 0) {
@@ -101,7 +81,7 @@ function SummaryList() {
     return (
       <div className="empty-state">
         <h2>No Summaries Available</h2>
-        <p>Check back later for news summaries.</p>
+        <p>Run the news pipeline or check back later for summaries.</p>
       </div>
     );
   }
@@ -117,42 +97,54 @@ function SummaryList() {
       </div>
 
       <div className="summaries-container">
-        {summaries.map((summary) => (
-          <article key={summary.id} className="summary-card card">
-            <div className="summary-header">
-              <Link to={`/summary/${summary.id}`} className="summary-title-link">
-                <h2 className="card-title">{summary.title || 'Untitled Summary'}</h2>
-              </Link>
-              <div className="card-meta">
-                <time dateTime={summary.created_at}>
-                  {formatDate(summary.created_at)}
-                </time>
-                {summary.sources_count && (
-                  <span className="sources-count">
-                    {' • '}{summary.sources_count} source{summary.sources_count !== 1 ? 's' : ''}
-                  </span>
-                )}
+        {summaries.map((summary) => {
+          const title = summary.topic || summary.title || 'Untitled Summary';
+          const text = summary.summary || summary.summary_text || '';
+          const sourcesCount =
+            summary.sources_count ??
+            (Array.isArray(summary.source_articles) ? summary.source_articles.length : 0);
+          const biasData = summary.bias_summary || summary.bias_indicators;
+
+          return (
+            <article key={summary.id} className="summary-card card">
+              <div className="summary-header">
+                <Link to={`/summary/${summary.id}`} className="summary-title-link">
+                  <h2 className="card-title">{title}</h2>
+                </Link>
+                <div className="card-meta">
+                  <time dateTime={summary.created_at}>
+                    {formatDate(summary.created_at)}
+                  </time>
+                  {sourcesCount > 0 && (
+                    <span className="sources-count">
+                      {' • '}{sourcesCount} source{sourcesCount !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {summary.confidence && (
+                    <span className="badge badge-secondary" style={{ marginLeft: '8px' }}>
+                      {summary.confidence} confidence
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div className="summary-content">
-              <p className="summary-text">
-                {summary.summary_text?.substring(0, 300)}
-                {summary.summary_text?.length > 300 ? '...' : ''}
-              </p>
-            </div>
+              <div className="summary-content">
+                <p className="summary-text">
+                  {text.substring(0, 300)}
+                  {text.length > 300 ? '...' : ''}
+                </p>
+              </div>
 
-            {summary.bias_indicators && (
-              <BiasIndicators indicators={summary.bias_indicators} compact={true} />
-            )}
+              {biasData && <BiasIndicators indicators={biasData} compact={true} />}
 
-            <div className="summary-footer">
-              <Link to={`/summary/${summary.id}`} className="read-more-link">
-                Read Full Summary →
-              </Link>
-            </div>
-          </article>
-        ))}
+              <div className="summary-footer">
+                <Link to={`/summary/${summary.id}`} className="read-more-link">
+                  Read Full Summary →
+                </Link>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       {(page > 1 || hasMore) && (
@@ -164,11 +156,11 @@ function SummaryList() {
           >
             ← Previous
           </button>
-          
+
           <span className="page-info">
             Page {page} {totalPages > 1 && `of ${totalPages}`}
           </span>
-          
+
           <button
             onClick={handleNextPage}
             disabled={!hasMore}

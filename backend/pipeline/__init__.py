@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Talk-Less Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """
 News Pipeline Package
 
@@ -8,7 +11,6 @@ This package contains the core news processing pipeline:
 - Bias Detection: Identifying and documenting bias patterns
 """
 
-# Components will be imported when needed to avoid circular dependencies
 __all__ = [
     "ArticleIngester",
     "ArticleComparer",

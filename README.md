@@ -59,13 +59,15 @@ Talk-Less uses a fully rule-based AI pipeline to present multi-perspective, sour
 
 ## Project Status
 
-🚧 **Early Development** - Building initial pipeline foundation
+🚧 **Active Development** — End-to-end pipeline, REST API, React UI, and Docker setup
 
-Current focus:
-- Project structure and documentation
-- Core pipeline components
-- Source configuration system
-- Initial bias detection rules
+Implemented components:
+- Rule-based RSS/API ingestion with rate limiting, robots.txt checks, and Redis caching
+- Topic clustering (SentenceTransformers with TF-IDF fallback) and perspective comparison
+- Transformative LLM summarization (OpenAI / Anthropic) with deterministic cited synthesis fallback
+- Rule-based bias detection and transparency reporting
+- Read-only FastAPI backend backed by SQLAlchemy (SQLite / PostgreSQL)
+- React 18 frontend displaying summaries, source citations, bias metrics, and transparency logs
 
 ## Quick Start
 
@@ -78,22 +80,29 @@ cd Talk-Less
 python -m venv venv
 source venv/bin/activate  # or `venv\Scripts\activate` on Windows
 
-# Install dependencies (when available)
+# Install backend dependencies
 pip install -r requirements.txt
+# Optional: install dense sentence-transformer embeddings
+# pip install -r requirements-ml.txt
 
-# Run pipeline (when implemented)
+# Run pipeline (uses SQLite by default; extractive cited fallback if no LLM key is set)
 python -m backend.pipeline.run
 
-# Start API server (when implemented)
-python -m backend.api.server
+# Start API server
+python -m uvicorn backend.api.server:app --reload --host 0.0.0.0 --port 8000
+
+# In another terminal, start React frontend
+cd frontend
+npm install
+npm start
 ```
 
 ## Technology Stack
 
-- **Backend**: Python 3.11+, FastAPI, PostgreSQL, Redis
-- **Pipeline**: Rule-based with LLM summarization (OpenAI/Anthropic APIs)
-- **Frontend**: Vanilla JS or minimal framework
-- **Infrastructure**: Docker, GitHub Actions
+- **Backend**: Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL / SQLite, Redis
+- **Pipeline**: Rule-based ingestion, clustering (`scikit-learn` / `sentence-transformers`), and LLM summarization (OpenAI / Anthropic with deterministic fallback)
+- **Frontend**: React 18, React Router 6
+- **Infrastructure**: Docker, Docker Compose, GitHub Actions
 
 ## Project Structure
 
@@ -227,12 +236,12 @@ Talk-Less is inspired by:
 
 ## Status Badges
 
-- 🚧 **In Development**
+- 🚧 **Active Development**
 - 📝 Documentation: Complete
-- 🔧 Backend: In Progress
-- 🎨 Frontend: Not Started
-- 🧪 Testing: Not Started
-- 🚀 Deployment: Not Started
+- 🔧 Backend & Pipeline: Implemented (SQLAlchemy + FastAPI + Pipeline)
+- 🎨 Frontend: React 18 UI Implemented
+- 🧪 Testing: Unit & Integration Suites Active
+- 🚀 Deployment: Docker Compose & GitHub Actions Configured
 
 ---
 

@@ -46,9 +46,12 @@ comparison:
   
   # Similarity threshold for grouping (0-1)
   similarity_threshold: 0.7
+
+  # Similarity threshold when using lightweight TF-IDF fallback
+  tfidf_similarity_threshold: 0.15
   
-  # Embedding model for similarity
-  embedding_model: "text-embedding-ada-002"
+  # Embedding model for similarity ("all-MiniLM-L6-v2" or "tfidf")
+  embedding_model: "all-MiniLM-L6-v2"
   
   # Maximum articles per group
   max_articles_per_group: 10
@@ -72,6 +75,9 @@ summarization:
   
   # Maximum retries if summary validation fails
   max_retries: 2
+
+  # Fall back to deterministic rule-based extractive synthesis when no LLM API key is set
+  fallback_to_extractive: true
 
 # Bias Detection Settings
 bias_detection:
@@ -97,7 +103,7 @@ logging:
   
   # Log to file
   log_to_file: true
-  log_file_path: "/var/log/talkless/pipeline.log"
+  log_file_path: "./logs/pipeline.log"
   
   # Log rotation
   max_log_size_mb: 100
@@ -106,14 +112,14 @@ logging:
 # Output Settings
 output:
   # Where to store generated summaries
-  storage_type: "postgresql"  # or "json", "sqlite"
+  storage_type: "sqlalchemy"  # uses DATABASE_URL env var (SQLite default, PostgreSQL in Docker)
   
   # Database connection (if using postgresql)
   database_url: "postgresql://localhost/talkless"
   
   # Export public data
   export_public_data: true
-  export_path: "/var/www/talkless/data"
+  export_path: "./data/export"
 
 # Rate Limiting
 rate_limiting:
@@ -155,7 +161,7 @@ audit:
   enabled: true
   
   # Audit log location
-  audit_log_path: "/var/log/talkless/audit.log"
+  audit_log_path: "./logs/audit.log"
   
   # Log all decisions
   log_source_selections: true

@@ -1,24 +1,50 @@
 /*
  * Talk-Less Bias Indicators Component
- * Copyright (C) 2024 Talk-Less Contributors
+ * Copyright (C) 2026 Talk-Less Contributors
  * Licensed under AGPL-3.0-or-later
  */
 
 import React from 'react';
 import './BiasIndicators.css';
 
-function BiasIndicators({ indicators, compact = false }) {
-  if (!indicators) {
+function normalizeSummary(indicators, records = []) {
+  if (Array.isArray(indicators)) {
+    const loaded = indicators.filter((i) => i.type === 'loaded_language').length;
+    const unsupported = indicators.filter(
+      (i) => i.type === 'attribution_issue' || i.type === 'omission_flag'
+    ).length;
+    return {
+      loaded_language_count: loaded,
+      unsupported_claims_count: unsupported,
+      perspective_balance: {},
+      source_diversity_score: 0,
+      flags: indicators.map((i) => i.description).filter(Boolean),
+      items: indicators,
+    };
+  }
+  return {
+    loaded_language_count: indicators?.loaded_language_count ?? 0,
+    unsupported_claims_count: indicators?.unsupported_claims_count ?? 0,
+    perspective_balance: indicators?.perspective_balance ?? {},
+    source_diversity_score: indicators?.source_diversity_score ?? 0,
+    flags: indicators?.flags ?? [],
+    items: records,
+  };
+}
+
+function BiasIndicators({ indicators, records = [], compact = false }) {
+  if (!indicators && (!records || records.length === 0)) {
     return null;
   }
 
   const {
-    loaded_language_count = 0,
-    unsupported_claims_count = 0,
-    perspective_balance = {},
-    source_diversity_score = 0,
-    flags = []
-  } = indicators;
+    loaded_language_count,
+    unsupported_claims_count,
+    perspective_balance,
+    source_diversity_score,
+    flags,
+    items,
+  } = normalizeSummary(indicators, records);
 
   const getScoreClass = (score) => {
     if (score >= 0.7) return 'score-good';
@@ -41,7 +67,7 @@ function BiasIndicators({ indicators, compact = false }) {
             {(source_diversity_score * 100).toFixed(0)}%
           </span>
         </div>
-        
+
         {loaded_language_count > 0 && (
           <div className="indicator-compact">
             <span className="indicator-label">Loaded Language:</span>
@@ -50,7 +76,7 @@ function BiasIndicators({ indicators, compact = false }) {
             </span>
           </div>
         )}
-        
+
         {flags && flags.length > 0 && (
           <div className="indicator-flags-compact">
             {flags.slice(0, 2).map((flag, idx) => (
@@ -96,7 +122,7 @@ function BiasIndicators({ indicators, compact = false }) {
             {unsupported_claims_count}
           </div>
           <p className="indicator-description">
-            Statements lacking clear source attribution
+            Statements with weak attribution or missing context
           </p>
         </div>
       </div>
@@ -112,7 +138,7 @@ function BiasIndicators({ indicators, compact = false }) {
                   <div
                     className="perspective-bar"
                     style={{
-                      width: `${Math.min(100, (count / 10) * 100)}%`
+                      width: `${Math.min(100, (count / 10) * 100)}%`,
                     }}
                   />
                   <span className="perspective-count">{count}</span>
@@ -131,6 +157,22 @@ function BiasIndicators({ indicators, compact = false }) {
               <li key={idx} className="flag-item">
                 <span className="flag-icon">⚠</span>
                 {flag}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {items && items.length > 0 && (
+        <div className="flags-section">
+          <h4>Detected Indicator Audit Log</h4>
+          <ul className="flags-list">
+            {items.map((item, idx) => (
+              <li key={idx} className="flag-item">
+                <div>
+                  <strong>{item.description}</strong> ({item.confidence} confidence)
+                  {item.rationale && <div><small>{item.rationale}</small></div>}
+                </div>
               </li>
             ))}
           </ul>

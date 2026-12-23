@@ -1,14 +1,35 @@
 /*
  * Talk-Less Transparency Page Component
- * Copyright (C) 2024 Talk-Less Contributors
+ * Copyright (C) 2026 Talk-Less Contributors
  * Licensed under AGPL-3.0-or-later
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { fetchApi, formatDate, REPO_URL } from '../api';
 import './Transparency.css';
 
 function Transparency() {
+  const [transparencyData, setTransparencyData] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchApi('/transparency')
+      .then((data) => {
+        if (active) setTransparencyData(data);
+      })
+      .catch(() => {
+        // Static documentation remains usable even if backend is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stats = transparencyData?.pipeline_stats;
+  const totals = transparencyData?.totals;
+  const config = transparencyData?.configuration;
+
   return (
     <div className="transparency-page">
       <div className="page-header">
@@ -17,6 +38,41 @@ function Transparency() {
           Complete transparency about our methods, algorithms, and limitations
         </p>
       </div>
+
+      {stats && (
+        <section className="transparency-section card">
+          <h2>Live Pipeline Audit</h2>
+          <div className="criteria-grid">
+            <div className="criteria-item">
+              <h4>Last Pipeline Run</h4>
+              <p>
+                {stats.last_run ? formatDate(stats.last_run) : 'No runs recorded yet'}
+                {stats.last_status ? ` (${stats.last_status})` : ''}
+              </p>
+            </div>
+            <div className="criteria-item">
+              <h4>Stored Summaries</h4>
+              <p>{totals?.summaries ?? 0} total ({stats.summaries_generated ?? 0} last run)</p>
+            </div>
+            <div className="criteria-item">
+              <h4>Articles Processed</h4>
+              <p>{totals?.source_articles ?? 0} indexed ({stats.articles_fetched ?? 0} last run)</p>
+            </div>
+            <div className="criteria-item">
+              <h4>Bias Indicators Logged</h4>
+              <p>{totals?.bias_indicators ?? 0} total ({stats.bias_indicators_detected ?? 0} last run)</p>
+            </div>
+          </div>
+          {config && (
+            <p className="note">
+              <strong>Active Configuration:</strong> {config.configured_sources} configured source(s),{' '}
+              model <code>{config.summarization_model}</code>, similarity threshold{' '}
+              <code>{config.similarity_threshold}</code>, {config.loaded_word_rules} loaded-word rules,{' '}
+              and {config.attribution_rules} attribution rules.
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="transparency-section card">
         <h2>Overview</h2>
@@ -29,7 +85,7 @@ function Transparency() {
 
       <section className="transparency-section card">
         <h2>Technical Architecture</h2>
-        
+
         <h3>Pipeline Components</h3>
         <dl className="definition-list">
           <dt>Article Ingestion</dt>
@@ -42,38 +98,35 @@ function Transparency() {
           <dt>Clustering Algorithm</dt>
           <dd>
             We use DBSCAN clustering with sentence transformer embeddings
-            (all-MiniLM-L6-v2) to group articles about the same topic. This is
-            a standard unsupervised learning approach.
+            (all-MiniLM-L6-v2, with TF-IDF fallback) to group articles about the same topic.
           </dd>
 
           <dt>Perspective Analysis</dt>
           <dd>
-            Within each cluster, we identify different perspectives by analyzing
-            semantic differences between articles. This helps ensure diverse
-            viewpoint representation.
+            Within each cluster, we identify different perspectives across configured
+            sources to help ensure diverse viewpoint representation.
           </dd>
 
           <dt>Summary Generation</dt>
           <dd>
-            Summaries are generated using large language models (GPT-4 or Claude)
-            with specific prompts emphasizing multi-perspective synthesis and
-            citation requirements.
+            Summaries are generated using large language models (GPT-4 or Claude, with
+            deterministic cited synthesis fallback) emphasizing multi-perspective synthesis
+            and citation requirements.
           </dd>
 
           <dt>Bias Detection</dt>
           <dd>
-            Rule-based system checks for loaded language, unsupported claims,
-            attribution quality, and framing issues. Results are displayed
-            transparently.
+            Rule-based system checks for loaded language, weak attribution, omission
+            flags, and framing issues. Results are displayed transparently.
           </dd>
         </dl>
       </section>
 
       <section className="transparency-section card">
         <h2>Source Selection Criteria</h2>
-        
+
         <p>News sources are evaluated on:</p>
-        
+
         <div className="criteria-grid">
           <div className="criteria-item">
             <h4>Editorial Independence</h4>
@@ -133,7 +186,7 @@ function Transparency() {
 
       <section className="transparency-section card">
         <h2>Bias Detection Methodology</h2>
-        
+
         <h3>What We Check For</h3>
         <ul>
           <li>
@@ -170,75 +223,30 @@ function Transparency() {
 
       <section className="transparency-section card">
         <h2>Privacy & Data Collection</h2>
-        
+
         <div className="privacy-statement">
           <h3>What We DON'T Collect:</h3>
           <ul>
-            <li>No cookies (except essential session cookies)</li>
+            <li>No cookies</li>
             <li>No user tracking or analytics</li>
-            <li>No IP address logging</li>
+            <li>No IP address tracking profiles</li>
             <li>No user accounts or profiles</li>
             <li>No personalization based on your behavior</li>
             <li>No data sharing with third parties</li>
-          </ul>
-
-          <h3>What We DO Collect:</h3>
-          <ul>
-            <li>
-              Server access logs (temporary, for security and debugging only)
-            </li>
-            <li>
-              Error reports (no personal information, automatically deleted)
-            </li>
           </ul>
         </div>
       </section>
 
       <section className="transparency-section card">
-        <h2>Funding & Independence</h2>
-        
-        <p>
-          Talk-Less is an open-source project with no commercial funding or
-          advertising. The project is maintained by volunteers committed to
-          transparent news aggregation.
-        </p>
-        
-        <p>
-          We accept no funding from:
-        </p>
-        <ul>
-          <li>Political organizations or campaigns</li>
-          <li>News organizations we aggregate from</li>
-          <li>Advertisers or marketing companies</li>
-          <li>Any entity that would create conflicts of interest</li>
-        </ul>
-      </section>
-
-      <section className="transparency-section card">
         <h2>Algorithm Transparency</h2>
-        
+
         <p>
-          All our code is open source under the AGPL-3.0 license. You can review:
+          All our code is open source under the AGPL-3.0 license.
         </p>
-        
-        <ul>
-          <li>
-            <strong>Clustering parameters:</strong> How articles are grouped together
-          </li>
-          <li>
-            <strong>Summary prompts:</strong> Exact prompts sent to language models
-          </li>
-          <li>
-            <strong>Bias detection rules:</strong> All patterns and thresholds
-          </li>
-          <li>
-            <strong>Source selection logic:</strong> How sources are chosen and weighted
-          </li>
-        </ul>
 
         <p>
           <a
-            href="https://github.com/yourusername/Talk-Less"
+            href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="button"
@@ -249,71 +257,17 @@ function Transparency() {
       </section>
 
       <section className="transparency-section card">
-        <h2>Known Limitations</h2>
-        
-        <div className="limitations-list">
-          <div className="limitation-item">
-            <h4>Language Model Errors</h4>
-            <p>
-              AI-generated summaries can misrepresent source content, miss important
-              context, or reflect biases in training data.
-            </p>
-          </div>
-
-          <div className="limitation-item">
-            <h4>Source Selection Bias</h4>
-            <p>
-              Our choice of which sources to include involves subjective judgments
-              about credibility and relevance.
-            </p>
-          </div>
-
-          <div className="limitation-item">
-            <h4>English Language Focus</h4>
-            <p>
-              Currently, we primarily aggregate English-language sources, missing
-              important international perspectives.
-            </p>
-          </div>
-
-          <div className="limitation-item">
-            <h4>Coverage Gaps</h4>
-            <p>
-              We can't cover all topics or sources. Some stories may be underrepresented
-              or missing entirely.
-            </p>
-          </div>
-
-          <div className="limitation-item">
-            <h4>Bias Detection Imperfection</h4>
-            <p>
-              Our automated bias detection has false positives and misses subtle
-              forms of bias.
-            </p>
-          </div>
-
-          <div className="limitation-item">
-            <h4>Real-Time Limitations</h4>
-            <p>
-              There's a delay between article publication and summary generation.
-              We're not suitable for breaking news.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="transparency-section card">
         <h2>Accountability & Feedback</h2>
-        
+
         <p>
           We welcome scrutiny and feedback. If you find errors, biases, or problems:
         </p>
-        
+
         <ul>
           <li>
             Open an issue on{' '}
             <a
-              href="https://github.com/yourusername/Talk-Less/issues"
+              href={`${REPO_URL}/issues`}
               target="_blank"
               rel="noopener noreferrer"
             >

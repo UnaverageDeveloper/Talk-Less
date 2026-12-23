@@ -52,6 +52,9 @@ logs/
 *.sqlite
 *.sqlite3
 
+# Pipeline runtime exports
+data/export/
+
 # Redis
 dump.rdb
 

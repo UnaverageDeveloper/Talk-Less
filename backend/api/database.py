@@ -22,57 +22,69 @@ Database Connection and Session Management
 This module provides database connection utilities.
 """
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
-from sqlalchemy.pool import StaticPool
-from contextlib import contextmanager
-import os
 import logging
+import os
+from contextlib import contextmanager
+from typing import Generator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 logger = logging.getLogger(__name__)
 
-# Database URL from environment or default to SQLite for development
 DATABASE_URL = os.getenv(
-    'DATABASE_URL',
-    'sqlite:///./talkless.db'  # Default to SQLite for easy development
+    "DATABASE_URL",
+    "sqlite:///./talkless.db",
 )
 
-# Create engine
-# For SQLite, use StaticPool to allow multiple threads
-if DATABASE_URL.startswith('sqlite'):
-    engine = create_engine(
-        DATABASE_URL,
-        connect_args={'check_same_thread': False},
-        poolclass=StaticPool,
-    )
-else:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
-# Create session factory
+def _create_engine_for_url(database_url: str):
+    """Create a SQLAlchemy engine for the given database URL."""
+    if database_url.startswith("sqlite"):
+        return create_engine(
+            database_url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    return create_engine(database_url, pool_pre_ping=True)
+
+
+engine = _create_engine_for_url(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+_db_initialized = False
 
 
-def init_db():
-    """
-    Initialize database tables.
-    Should be called once on application startup.
-    """
+def configure_database(database_url: str) -> None:
+    """Reconfigure the active database engine and session factory (primarily for tests)."""
+    global DATABASE_URL, engine, SessionLocal, _db_initialized
+    DATABASE_URL = database_url
+    engine = _create_engine_for_url(database_url)
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    _db_initialized = False
+
+
+def init_db() -> None:
+    """Initialize database tables idempotently."""
+    global _db_initialized
     from .models import Base
+
     logger.info("Creating database tables...")
     Base.metadata.create_all(bind=engine)
+    _db_initialized = True
     logger.info("Database tables created successfully")
 
 
+def ensure_db_initialized() -> None:
+    """Initialize database tables on first access if not yet initialized."""
+    if not _db_initialized:
+        init_db()
+
+
 @contextmanager
-def get_db_session() -> Session:
-    """
-    Get a database session as a context manager.
-    
-    Usage:
-        with get_db_session() as session:
-            # Use session
-            pass
-    """
+def get_db_session() -> Generator[Session, None, None]:
+    """Get a transactional database session as a context manager."""
+    ensure_db_initialized()
     session = SessionLocal()
     try:
         yield session
@@ -84,16 +96,9 @@ def get_db_session() -> Session:
         session.close()
 
 
-def get_db():
-    """
-    Dependency for FastAPI to get database sessions.
-    
-    Usage in FastAPI:
-        @app.get("/endpoint")
-        def endpoint(db: Session = Depends(get_db)):
-            # Use db
-            pass
-    """
+def get_db() -> Generator[Session, None, None]:
+    """FastAPI dependency that yields a database session."""
+    ensure_db_initialized()
     db = SessionLocal()
     try:
         yield db

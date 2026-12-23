@@ -11,48 +11,97 @@
 # 5. RSS/API availability
 
 sources:
-  # Note: This is a starter list for development.
-  # Production will require careful source selection with community input.
-  
-  - name: "Example Source A"
-    url: "https://example-a.com/rss"
+  - name: "BBC News (World)"
+    url: "https://feeds.bbci.co.uk/news/world/rss.xml"
     type: "rss"
-    documented_lean: "center-left"
-    rationale: "Placeholder for development - to be replaced with real sources"
+    documented_lean: "center"
+    rationale: "UK public service broadcaster with global reporting footprint and published editorial guidelines"
     fact_check_rating: "high"
-    added_date: "2026-01-01"
+    added_date: "2026-12-23"
     rate_limit:
       requests_per_minute: 10
       burst: 20
-  
-  - name: "Example Source B"
-    url: "https://example-b.com/rss"
+
+  - name: "NPR News"
+    url: "https://feeds.npr.org/1001/rss.xml"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "US public media organization with published ethics handbook and corrections policy"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "The Guardian (World)"
+    url: "https://www.theguardian.com/world/rss"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "Reader-supported international outlet with open editorial standards and corrections column"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Christian Science Monitor"
+    url: "https://rss.csmonitor.com/feeds/all"
+    type: "rss"
+    documented_lean: "center"
+    rationale: "Independent non-profit international news organization focused on explanatory reporting"
+    fact_check_rating: "high"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Fox News (Latest)"
+    url: "https://moxie.foxnews.com/google-publisher/latest.xml"
+    type: "rss"
+    documented_lean: "right"
+    rationale: "Major US conservative-leaning outlet included for ideological perspective diversity"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "New York Post"
+    url: "https://nypost.com/feed/"
     type: "rss"
     documented_lean: "center-right"
-    rationale: "Placeholder for development - to be replaced with real sources"
+    rationale: "High-circulation US right-leaning outlet providing differing framing on domestic and policy stories"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Deutsche Welle"
+    url: "https://rss.dw.com/rdf/rss-en-top"
+    type: "rss"
+    documented_lean: "center"
+    rationale: "German international public broadcaster offering European global coverage perspective"
     fact_check_rating: "high"
-    added_date: "2026-01-01"
+    added_date: "2026-12-23"
+    rate_limit:
+      requests_per_minute: 10
+      burst: 20
+
+  - name: "Al Jazeera English"
+    url: "https://www.aljazeera.com/xml/rss/all.xml"
+    type: "rss"
+    documented_lean: "center-left"
+    rationale: "International broadcaster providing Middle East and Global South perspective"
+    fact_check_rating: "mixed"
+    added_date: "2026-12-23"
     rate_limit:
       requests_per_minute: 10
       burst: 20
 
 # Source Selection Rules
 selection_rules:
-  # Require at least this many sources per summary
   min_sources_per_summary: 2
-  
-  # Require perspective diversity
   require_diverse_leans: true
-  
-  # Maximum age of articles to include
   max_article_age_hours: 48
-  
-  # Minimum credibility score (0-100)
   min_credibility_score: 70
-
-# Notes on Source Diversity:
-# - We aim for political diversity (left, center, right)
-# - We aim for geographic diversity (local, national, international)
-# - We aim for media type diversity (print, broadcast, online-native)
-# - Diversity does not mean equal weighting of all perspectives
-# - Demonstrable falsehoods are not "perspectives" to balance

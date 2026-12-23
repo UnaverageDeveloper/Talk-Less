@@ -46,7 +46,7 @@ function Footer() {
           <ul className="footer-links">
             <li>
               <a
-                href="https://github.com/yourusername/Talk-Less"
+                href="https://github.com/UnaverageDeveloper/Talk-Less"
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -40,11 +40,11 @@ pip install -r requirements-dev.txt
 Talk-Less/
 ├── backend/
 │   ├── pipeline/      # Core news processing pipeline
-│   ├── api/          # REST API (to be implemented)
-│   └── config/       # Configuration files (YAML)
-├── frontend/         # Frontend application (to be implemented)
-├── tests/           # Test suite (to be implemented)
-└── docs/            # Additional documentation
+│   ├── api/           # FastAPI REST API & SQLAlchemy models
+│   └── config/        # Configuration files (YAML)
+├── frontend/          # React 18 frontend application
+├── tests/             # Unit and integration test suite
+└── docs/              # Additional documentation
 ```
 
 ### 4. Read the Documentation
@@ -55,16 +55,20 @@ Before coding, read:
 3. [BIAS_HANDLING.md](BIAS_HANDLING.md) - Bias methodology
 4. [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 
-## Running the Pipeline
-
-The pipeline is currently a stub with basic structure:
+## Running the Platform Locally
 
 ```bash
-# Run the pipeline
-python backend/pipeline/run.py
-```
+# 1. Run the news pipeline (initializes SQLite DB by default)
+python -m backend.pipeline.run
 
-Expected output: The pipeline will run but won't fetch articles yet (implementation pending).
+# 2. Start the read-only API server
+python -m uvicorn backend.api.server:app --reload --host 0.0.0.0 --port 8000
+
+# 3. Start the React frontend (in another terminal)
+cd frontend
+npm install
+npm start
+```
 
 ## Development Workflow
 

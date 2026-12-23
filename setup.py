@@ -7,7 +7,16 @@ from pathlib import Path
 
 # Read README
 readme_file = Path(__file__).parent / "README.md"
-long_description = readme_file.read_text() if readme_file.exists() else ""
+long_description = readme_file.read_text(encoding="utf-8") if readme_file.exists() else ""
+
+
+def _read_requirements(filename: str) -> list[str]:
+    req_path = Path(__file__).parent / filename
+    if not req_path.exists():
+        return []
+    lines = req_path.read_text(encoding="utf-8").splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.strip().startswith("#")]
+
 
 setup(
     name="talk-less",
@@ -20,17 +29,10 @@ setup(
     license="AGPL-3.0",
     packages=find_packages(),
     python_requires=">=3.11",
-    install_requires=[
-        line.strip()
-        for line in open("requirements.txt").readlines()
-        if line.strip() and not line.startswith("#")
-    ],
+    install_requires=_read_requirements("requirements.txt"),
     extras_require={
-        "dev": [
-            line.strip()
-            for line in open("requirements-dev.txt").readlines()
-            if line.strip() and not line.startswith("#")
-        ],
+        "dev": _read_requirements("requirements-dev.txt"),
+        "ml": _read_requirements("requirements-ml.txt"),
     },
     classifiers=[
         "Development Status :: 2 - Pre-Alpha",

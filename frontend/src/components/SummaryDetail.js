@@ -1,72 +1,55 @@
 /*
  * Talk-Less Summary Detail Component
- * Copyright (C) 2024 Talk-Less Contributors
+ * Copyright (C) 2026 Talk-Less Contributors
  * Licensed under AGPL-3.0-or-later
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import BiasIndicators from './BiasIndicators';
+import { fetchApi, formatDate } from '../api';
 import './SummaryDetail.css';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 function SummaryDetail() {
   const { id } = useParams();
   const [summary, setSummary] = useState(null);
-  const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchSummaryDetail();
-  }, [id]);
-
-  const fetchSummaryDetail = async () => {
+  const fetchSummaryDetail = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/summaries/${id}`);
-      
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error('Summary not found');
-        }
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await fetchApi(`/summaries/${id}`);
       setSummary(data);
-
-      if (data.source_articles && data.source_articles.length > 0) {
-        setSources(data.source_articles);
-      }
     } catch (err) {
       console.error('Error fetching summary:', err);
-      setError(err.message || 'Failed to load summary');
+      setError(
+        err.status === 404
+          ? 'Summary not found'
+          : err.message || 'Failed to load summary'
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'Unknown date';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  useEffect(() => {
+    fetchSummaryDetail();
+  }, [fetchSummaryDetail]);
 
-  const extractCitations = (text) => {
+  const extractCitedSources = (text) => {
     if (!text) return [];
-    const citationRegex = /\[(\d+)\]/g;
-    const matches = [...text.matchAll(citationRegex)];
-    return matches.map(m => parseInt(m[1]));
+    const matches = [...text.matchAll(/\[Sources?:\s*([^\]]+)\]/gi)];
+    const cited = new Set();
+    for (const match of matches) {
+      match[1].split(',').forEach((name) => {
+        const trimmed = name.trim();
+        if (trimmed) cited.add(trimmed);
+      });
+    }
+    return [...cited];
   };
 
   if (loading) {
@@ -93,7 +76,21 @@ function SummaryDetail() {
     );
   }
 
-  const citations = extractCitations(summary.summary_text);
+  const title = summary.topic || summary.title || 'Untitled Summary';
+  const bodyText = summary.summary || summary.summary_text || '';
+  const sources = summary.source_articles || [];
+  const perspectives = summary.perspectives || [];
+  const citedSources = extractCitedSources(bodyText);
+  const biasSummary = summary.bias_summary || summary.bias_indicators;
+  const biasRecords = Array.isArray(summary.bias_indicators)
+    ? summary.bias_indicators
+    : [];
+
+  const perspectiveBySource = Object.fromEntries(
+    perspectives
+      .filter((p) => p && p.source)
+      .map((p) => [p.source, p.documented_lean || `${p.article_count} article(s)`])
+  );
 
   return (
     <div className="summary-detail">
@@ -105,14 +102,19 @@ function SummaryDetail() {
 
       <article className="detail-card card">
         <header className="detail-header">
-          <h1>{summary.title || 'Untitled Summary'}</h1>
+          <h1>{title}</h1>
           <div className="detail-meta">
             <time dateTime={summary.created_at}>
               {formatDate(summary.created_at)}
             </time>
             {sources.length > 0 && (
               <span className="sources-count">
-                {' • '}{sources.length} source{sources.length !== 1 ? 's' : ''}
+                {' • '}{sources.length} source article{sources.length !== 1 ? 's' : ''}
+              </span>
+            )}
+            {summary.confidence && (
+              <span className="badge badge-secondary" style={{ marginLeft: '8px' }}>
+                {summary.confidence} confidence
               </span>
             )}
           </div>
@@ -121,16 +123,25 @@ function SummaryDetail() {
         <section className="detail-content">
           <h2 className="section-title">Summary</h2>
           <div className="summary-text-full">
-            {summary.summary_text?.split('\n').map((paragraph, idx) => (
+            {bodyText.split('\n').map((paragraph, idx) => (
               <p key={idx}>{paragraph}</p>
             ))}
           </div>
+          {citedSources.length > 0 && (
+            <p className="detail-meta" style={{ marginTop: '8px' }}>
+              <strong>Inline citations:</strong> {citedSources.join(', ')}
+            </p>
+          )}
         </section>
 
-        {summary.bias_indicators && (
+        {(biasSummary || biasRecords.length > 0) && (
           <section className="detail-bias">
             <h2 className="section-title">Transparency Metrics</h2>
-            <BiasIndicators indicators={summary.bias_indicators} compact={false} />
+            <BiasIndicators
+              indicators={biasSummary}
+              records={biasRecords}
+              compact={false}
+            />
           </section>
         )}
 
@@ -138,43 +149,54 @@ function SummaryDetail() {
           <section className="detail-sources">
             <h2 className="section-title">Source Articles</h2>
             <div className="sources-list">
-              {sources.map((source, idx) => (
-                <article key={idx} className="source-item card">
-                  <div className="source-header">
-                    <h3 className="source-title">
-                      [{idx + 1}] {source.title || 'Untitled'}
-                    </h3>
-                    {source.source_name && (
-                      <div className="source-name badge badge-secondary">
-                        {source.source_name}
+              {sources.map((source, idx) => {
+                const sourceName = source.source || source.source_name;
+                const publishedAt = source.published_at || source.published_date;
+                const perspective =
+                  source.perspective || perspectiveBySource[sourceName];
+
+                return (
+                  <article key={source.id || idx} className="source-item card">
+                    <div className="source-header">
+                      <h3 className="source-title">
+                        [{idx + 1}] {source.title || 'Untitled'}
+                      </h3>
+                      {sourceName && (
+                        <div className="source-name badge badge-secondary">
+                          {sourceName}
+                        </div>
+                      )}
+                    </div>
+
+                    {source.url && (
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="source-link"
+                      >
+                        View Original Article →
+                      </a>
+                    )}
+
+                    {publishedAt && (
+                      <div className="source-meta">
+                        Published: {formatDate(publishedAt)}
                       </div>
                     )}
-                  </div>
-                  
-                  {source.url && (
-                    <a
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="source-link"
-                    >
-                      View Original Article →
-                    </a>
-                  )}
-                  
-                  {source.published_date && (
-                    <div className="source-meta">
-                      Published: {formatDate(source.published_date)}
-                    </div>
-                  )}
 
-                  {source.perspective && (
-                    <div className="source-perspective">
-                      <strong>Perspective:</strong> {source.perspective}
-                    </div>
-                  )}
-                </article>
-              ))}
+                    {source.author && (
+                      <div className="source-meta">Author: {source.author}</div>
+                    )}
+
+                    {perspective && (
+                      <div className="source-perspective">
+                        <strong>Perspective:</strong> {perspective}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}

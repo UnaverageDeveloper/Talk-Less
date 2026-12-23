@@ -1,43 +1,39 @@
 /*
  * Talk-Less Source List Component
- * Copyright (C) 2024 Talk-Less Contributors
+ * Copyright (C) 2026 Talk-Less Contributors
  * Licensed under AGPL-3.0-or-later
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { fetchApi, formatDate } from '../api';
 import './SourceList.css';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 function SourceList() {
   const [sources, setSources] = useState([]);
+  const [criteria, setCriteria] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchSources();
-  }, []);
-
-  const fetchSources = async () => {
+  const fetchSources = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/sources`);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setSources(data.sources || data);
+      const data = await fetchApi('/sources');
+      setSources(data.sources || []);
+      setCriteria(data.selection_criteria || []);
     } catch (err) {
       console.error('Error fetching sources:', err);
       setError('Failed to load sources. Please check if the backend is running.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchSources();
+  }, [fetchSources]);
 
   if (loading) {
     return <div className="loading">Loading sources</div>;
@@ -76,63 +72,74 @@ function SourceList() {
       <section className="sources-info">
         <h2>Source Selection Principles</h2>
         <ul>
-          <li><strong>Diversity:</strong> Sources span the ideological spectrum</li>
-          <li><strong>Credibility:</strong> Established editorial standards and fact-checking</li>
-          <li><strong>Transparency:</strong> Clear attribution and sourcing practices</li>
-          <li><strong>Independence:</strong> Editorial independence from external influence</li>
+          {criteria.length > 0 ? (
+            criteria.map((item, idx) => <li key={idx}>{item}</li>)
+          ) : (
+            <>
+              <li><strong>Diversity:</strong> Sources span the ideological spectrum</li>
+              <li><strong>Credibility:</strong> Established editorial standards and fact-checking</li>
+              <li><strong>Transparency:</strong> Clear attribution and sourcing practices</li>
+              <li><strong>Independence:</strong> Editorial independence from external influence</li>
+            </>
+          )}
         </ul>
       </section>
 
       <div className="sources-grid">
-        {sources.map((source, idx) => (
-          <article key={idx} className="source-card card">
-            <div className="source-card-header">
-              <h3 className="source-card-title">{source.name}</h3>
-              {source.bias_label && (
-                <span className="badge badge-secondary">{source.bias_label}</span>
-              )}
-            </div>
-
-            {source.url && (
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="source-url"
-              >
-                {source.url}
-              </a>
-            )}
-
-            {source.description && (
-              <p className="source-description">{source.description}</p>
-            )}
-
-            <div className="source-metadata">
-              {source.country && (
-                <div className="source-meta-item">
-                  <strong>Country:</strong> {source.country}
-                </div>
-              )}
-              {source.language && (
-                <div className="source-meta-item">
-                  <strong>Language:</strong> {source.language}
-                </div>
-              )}
-              {source.type && (
-                <div className="source-meta-item">
-                  <strong>Type:</strong> {source.type}
-                </div>
-              )}
-            </div>
-
-            {source.fetch_method && (
-              <div className="source-tech">
-                <small>Method: {source.fetch_method}</small>
+        {sources.map((source, idx) => {
+          const lean = source.documented_lean || source.bias_label;
+          return (
+            <article key={source.name || idx} className="source-card card">
+              <div className="source-card-header">
+                <h3 className="source-card-title">{source.name}</h3>
+                {lean && <span className="badge badge-secondary">{lean}</span>}
               </div>
-            )}
-          </article>
-        ))}
+
+              {source.url && (
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="source-url"
+                >
+                  {source.url}
+                </a>
+              )}
+
+              {(source.rationale || source.description) && (
+                <p className="source-description">
+                  {source.rationale || source.description}
+                </p>
+              )}
+
+              <div className="source-metadata">
+                {source.fact_check_rating && (
+                  <div className="source-meta-item">
+                    <strong>Fact-Check Rating:</strong> {source.fact_check_rating}
+                  </div>
+                )}
+                {source.type && (
+                  <div className="source-meta-item">
+                    <strong>Feed Type:</strong> {source.type.toUpperCase()}
+                  </div>
+                )}
+                {source.added_date && (
+                  <div className="source-meta-item">
+                    <strong>Added:</strong> {source.added_date}
+                  </div>
+                )}
+                <div className="source-meta-item">
+                  <strong>Articles Indexed:</strong> {source.article_count ?? 0}
+                </div>
+                {source.last_fetch && (
+                  <div className="source-meta-item">
+                    <strong>Last Fetched:</strong> {formatDate(source.last_fetch)}
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <section className="sources-methodology">
@@ -149,7 +156,7 @@ function SourceList() {
         </ol>
         <p>
           We continuously monitor source quality and adjust our selection as needed.
-          For detailed methodology, see our <a href="/transparency">Transparency page</a>.
+          For detailed methodology, see our <Link to="/transparency">Transparency page</Link>.
         </p>
       </section>
     </div>
