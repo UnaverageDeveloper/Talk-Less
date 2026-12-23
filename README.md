@@ -59,15 +59,16 @@ Talk-Less uses a fully rule-based AI pipeline to present multi-perspective, sour
 
 ## Project Status
 
-🚧 **Active Development** — End-to-end pipeline, REST API, React UI, and Docker setup
+🚀 **Active Development** — End-to-end pipeline, Alembic migrations, FastAPI + Prometheus `/metrics`, Celery Beat scheduling, React 18 + Vite UI, and Docker Compose setup (8/8 GitHub Actions CI jobs passing on `main`).
 
 Implemented components:
-- Rule-based RSS/API ingestion with rate limiting, robots.txt checks, and Redis caching
-- Topic clustering (SentenceTransformers with TF-IDF fallback) and perspective comparison
-- Transformative LLM summarization (OpenAI / Anthropic) with deterministic cited synthesis fallback
-- Rule-based bias detection and transparency reporting
-- Read-only FastAPI backend backed by SQLAlchemy (SQLite / PostgreSQL)
-- React 18 frontend displaying summaries, source citations, bias metrics, and transparency logs
+- Rule-based RSS/API ingestion (8 multi-perspective feeds in `backend/config/sources.yaml`) with rate limiting, `robots.txt` checks, and Redis caching
+- Topic clustering using complete-linkage `AgglomerativeClustering` (`tfidf_similarity_threshold: 0.20`) with optional `SentenceTransformer` embeddings (`requirements-ml.txt`) and TF-IDF fallback
+- Transformative LLM summarization (OpenAI, Anthropic, or local `ollama/<name>` via `OLLAMA_BASE_URL`) with deterministic cited extractive fallback
+- Rule-based bias detection (`backend/config/bias_indicators.yaml` v`0.2.0`: `117` loaded words, `46` attribution, `7` framing, `4` omission) and transparency reporting
+- Read-only FastAPI backend (`/summaries`, `/summaries/{id}`, `/sources`, `/transparency`, `/about`, `/health`, `/metrics`) backed by SQLAlchemy (SQLite / PostgreSQL) and Alembic migrations
+- Celery + Celery Beat periodic pipeline scheduling (`PIPELINE_INTERVAL_MINUTES`, default `30`)
+- React 18 frontend built with Vite (`dist/`, `react-router-dom` v7, `node:22`), tested with Vitest and React Testing Library
 
 ## Quick Start
 
@@ -85,39 +86,48 @@ pip install -r requirements.txt
 # Optional: install dense sentence-transformer embeddings
 # pip install -r requirements-ml.txt
 
-# Run pipeline (uses SQLite by default; extractive cited fallback if no LLM key is set)
+# Apply database migrations (SQLite default: sqlite:///./talkless.db)
+alembic upgrade head
+
+# Run pipeline (uses extractive cited fallback if no LLM key or Ollama model is configured)
 python -m backend.pipeline.run
 
-# Start API server
+# Start API server (includes Prometheus /metrics)
 python -m uvicorn backend.api.server:app --reload --host 0.0.0.0 --port 8000
 
-# In another terminal, start React frontend
+# In another terminal, start React frontend (Node.js 22+)
 cd frontend
 npm install
-npm start
+npm run dev
 ```
 
 ## Technology Stack
 
-- **Backend**: Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL / SQLite, Redis
-- **Pipeline**: Rule-based ingestion, clustering (`scikit-learn` / `sentence-transformers`), and LLM summarization (OpenAI / Anthropic with deterministic fallback)
-- **Frontend**: React 18, React Router 6
+- **Backend**: Python 3.11+, FastAPI, SQLAlchemy, Alembic, PostgreSQL / SQLite, Redis, Celery + Celery Beat, Prometheus (`prometheus-client`)
+- **Pipeline**: Rule-based ingestion, complete-linkage agglomerative clustering (`scikit-learn` / optional `sentence-transformers`), and LLM summarization (OpenAI / Anthropic / local Ollama with deterministic fallback)
+- **Frontend**: React 18, React Router 7, Vite, Vitest, React Testing Library, Node.js 22+
 - **Infrastructure**: Docker, Docker Compose, GitHub Actions
 
 ## Project Structure
 
 ```
 Talk-Less/
+├── alembic/              # Database migration environment and revisions
+├── alembic.ini           # Alembic configuration (reads DATABASE_URL)
 ├── backend/
-│   ├── pipeline/         # News ingestion and summarization
-│   ├── api/              # REST API
-│   └── config/           # Configuration files
-├── frontend/             # Static frontend
-├── docs/                 # Additional documentation
-├── tests/                # Test suite
+│   ├── pipeline/         # News ingestion, clustering, bias detection, summarization
+│   ├── api/              # FastAPI REST API, SQLAlchemy models, Prometheus /metrics
+│   ├── config/           # YAML configs (sources, bias indicators, pipeline)
+│   └── celery_app.py     # Celery worker and Beat periodic schedule
+├── frontend/             # React 18 + Vite frontend application
+├── tests/                # Pytest unit and integration test suite
 ├── ARCHITECTURE.md       # System design
 ├── BIAS_HANDLING.md      # Bias methodology
 ├── CONTRIBUTING.md       # Contribution guidelines
+├── DEPLOYMENT.md         # Docker Compose and production deployment
+├── PROJECT_STATUS.md     # Current implementation snapshot
+├── QUICKSTART.md         # Developer onboarding guide
+├── TODO.md               # Completed work and remaining roadmap
 └── LICENSE               # AGPL v3
 ```
 
@@ -192,25 +202,25 @@ Things we explicitly will NOT do:
 
 ## Roadmap
 
-Phase 1: Foundation (Current)
-- ✅ Project structure and documentation
-- ⏳ Core pipeline implementation
-- ⏳ Source configuration system
-- ⏳ Basic bias detection
+Phase 1: Foundation (Complete)
+- ✅ Project structure, AGPL v3 licensing, and documentation
+- ✅ Core pipeline implementation (ingestion, clustering, bias detection, summarization)
+- ✅ 8-source RSS configuration (`backend/config/sources.yaml`)
+- ✅ Rule-based bias detection (`bias_indicators.yaml` v`0.2.0`)
 
-Phase 2: MVP
-- Backend API
-- Minimal frontend
-- Initial source set
-- Caching layer
+Phase 2: MVP & Operationalization (Complete)
+- ✅ FastAPI backend, SQLAlchemy persistence, and Alembic migrations
+- ✅ React 18 + Vite frontend with Vitest & React Testing Library tests
+- ✅ Local Ollama summarization support alongside OpenAI/Anthropic and extractive fallback
+- ✅ Celery + Celery Beat scheduling, Prometheus `/metrics`, Docker Compose, and green 8/8 CI
 
-Phase 3: Refinement
-- Improved bias detection
-- More sources
-- Better performance
-- Public beta
+Phase 3: Refinement (Next)
+- Live OpenAI/Anthropic/Ollama key verification
+- Grafana dashboards for Prometheus `/metrics`
+- Bias indicator precision/recall evaluation on live feeds
+- Multi-language support and historical archive search
 
-See [GitHub Projects](https://github.com/UnaverageDeveloper/Talk-Less/projects) for detailed roadmap.
+See [TODO.md](TODO.md) and [GitHub Projects](https://github.com/UnaverageDeveloper/Talk-Less/projects) for details.
 
 ## Contact
 
@@ -236,12 +246,12 @@ Talk-Less is inspired by:
 
 ## Status Badges
 
-- 🚧 **Active Development**
-- 📝 Documentation: Complete
-- 🔧 Backend & Pipeline: Implemented (SQLAlchemy + FastAPI + Pipeline)
-- 🎨 Frontend: React 18 UI Implemented
-- 🧪 Testing: Unit & Integration Suites Active
-- 🚀 Deployment: Docker Compose & GitHub Actions Configured
+- 🚀 **Active Development**
+- 📝 Documentation: Synced
+- 🔧 Backend & Pipeline: Implemented (FastAPI + SQLAlchemy + Alembic + Celery + Prometheus)
+- 🎨 Frontend: React 18 + Vite UI Implemented (`react-router-dom` v7, `node:22`)
+- 🧪 Testing: `99` pytest tests, `21` Vitest tests passing
+- ✅ CI/CD: 8/8 GitHub Actions jobs passing on `main` (`94667f5`)
 
 ---
 
