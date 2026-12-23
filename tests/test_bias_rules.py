@@ -1,5 +1,7 @@
 """Unit tests for expanded bias detection rules and heuristics."""
 
+import re
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -68,6 +70,64 @@ class TestRulesSchema:
             "vague_attribution",
             "unattributed_claim",
         }.issubset(attr_categories)
+
+    def test_no_duplicate_rules_or_regex_alternatives(self):
+        rules = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+        section_keys = (
+            ("loaded_words", "word"),
+            ("attribution_issues", "pattern"),
+            ("framing_patterns", "indicator"),
+            ("omission_flags", "indicator"),
+        )
+
+        for section, key in section_keys:
+            entries = rules.get(section, [])
+            values = [str(entry.get(key, "")).strip().lower() for entry in entries]
+            assert all(values), f"Empty {key} found in {section}"
+            duplicates = [val for val, count in Counter(values).items() if count > 1]
+            assert not duplicates, f"Duplicate {key} entries in {section}: {duplicates}"
+
+            for entry in entries:
+                rule_name = entry.get(key)
+                for raw_pattern in entry.get("exclude_context") or []:
+                    re.compile(raw_pattern)
+                    groups = re.findall(r"\(\?:([^()]+)\)", raw_pattern)
+                    candidates = (
+                        groups
+                        if groups
+                        else ([raw_pattern] if "|" in raw_pattern else [])
+                    )
+                    for group in candidates:
+                        alts = [a.strip().lower() for a in group.split("|")]
+                        dup_alts = [a for a, c in Counter(alts).items() if c > 1]
+                        assert not dup_alts, (
+                            f"Duplicate exclude_context alternative(s) in "
+                            f"{section} '{rule_name}': {dup_alts}"
+                        )
+
+                for field, value in entry.items():
+                    if (
+                        field != "exclude_context"
+                        and isinstance(value, list)
+                        and all(isinstance(item, str) for item in value)
+                    ):
+                        norm = [item.strip().lower() for item in value]
+                        dup_items = [x for x, c in Counter(norm).items() if c > 1]
+                        assert not dup_items, (
+                            f"Duplicate items in {section} '{rule_name}'.{field}: "
+                            f"{dup_items}"
+                        )
+
+                for pair in entry.get("camp_pairs") or []:
+                    for side in ("side_a", "side_b"):
+                        side_vals = [
+                            str(item).strip().lower() for item in pair.get(side) or []
+                        ]
+                        dup_side = [x for x, c in Counter(side_vals).items() if c > 1]
+                        assert not dup_side, (
+                            f"Duplicate items in {section} '{rule_name}'."
+                            f"{side}: {dup_side}"
+                        )
 
 
 class TestLoadedLanguage:
