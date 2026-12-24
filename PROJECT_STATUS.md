@@ -1,6 +1,6 @@
 # Talk-Less Project Status
 
-**Status**: Active Development — Wave 2 Integrated on `main` (`94667f5`), Wave 3 Polish In Progress  
+**Status**: Active Development — Wave 2 Integrated, Wave 3 Polish Complete  
 **Last Updated**: 2026-12-24  
 
 ---
@@ -18,7 +18,7 @@
   - Celery + Celery Beat periodic scheduling (`backend/celery_app.py`, `PIPELINE_INTERVAL_MINUTES`, default `30`)
   - Non-PII Prometheus `/metrics` endpoint alongside `/summaries`, `/summaries/{id}`, `/sources`, `/transparency`, `/about`, and `/health`
 - **Frontend (`frontend/`)**: React 18 UI migrated to Vite + Vitest + React Testing Library (`dist/`, `node:22`, `react-router-dom` v7) covering `SummaryList`, `SummaryDetail`, `SourceList`, `BiasIndicators`, `Transparency`, and `About`
-- **Testing & CI**: `99` pytest tests, `21` Vitest tests, static checks (`black`, `isort`, `flake8`, `bandit`, `mypy`), live RSS-to-API smoke test, and **8/8** GitHub Actions jobs passing on `main` (`94667f5`)
+- **Testing & CI**: `101` pytest tests, `21` Vitest tests, static checks (`black`, `isort`, `flake8`, `bandit`, `mypy`), live RSS-to-API smoke test, and **8/8** GitHub Actions jobs passing on `main` (Wave 2 verified on `94667f5`)
 - **Deployment**: Backend & Frontend Dockerfiles and `docker-compose.yml` (`redis`, `postgres`, `api`, `celery-worker`, `celery-beat`, `frontend`)
 
 ---

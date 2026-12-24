@@ -250,8 +250,8 @@ Talk-Less is inspired by:
 - 📝 Documentation: Synced
 - 🔧 Backend & Pipeline: Implemented (FastAPI + SQLAlchemy + Alembic + Celery + Prometheus)
 - 🎨 Frontend: React 18 + Vite UI Implemented (`react-router-dom` v7, `node:22`)
-- 🧪 Testing: `99` pytest tests, `21` Vitest tests passing
-- ✅ CI/CD: 8/8 GitHub Actions jobs passing on `main` (`94667f5`)
+- 🧪 Testing: `101` pytest tests, `21` Vitest tests passing
+- ✅ CI/CD: 8/8 GitHub Actions jobs passing on `main` (Wave 2 verified on `94667f5`)
 
 ---
 

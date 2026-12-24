@@ -26,8 +26,8 @@
 - [x] **React 18 + Vite migration**: Replaced `react-scripts` with Vite + Vitest + React Testing Library (`dist/`, `npm test`, `npm run dev`/`build`), upgraded to `node:22` and `react-router-dom` v7
 
 ### Testing & Infrastructure
-- [x] Unit & end-to-end integration tests (`99` pytest tests, `21` Vitest tests)
-- [x] Backend & frontend Dockerfiles, `docker-compose.yml` (`redis`, `postgres`, `api`, `celery-worker`, `celery-beat`, `frontend`), and GitHub Actions CI (`ci.yml`, 8/8 jobs passing on `main` `94667f5`)
+- [x] Unit & end-to-end integration tests (`101` pytest tests, `21` Vitest tests)
+- [x] Backend & frontend Dockerfiles, `docker-compose.yml` (`redis`, `postgres`, `api`, `celery-worker`, `celery-beat`, `frontend`), and GitHub Actions CI (`ci.yml`, 8/8 jobs passing on `main`, Wave 2 verified on `94667f5`)
 - [x] Live RSS-to-API smoke test verified via `alembic upgrade head` -> `run_pipeline()` -> FastAPI endpoints & `/metrics`
 
 ---

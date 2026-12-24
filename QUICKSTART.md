@@ -101,7 +101,7 @@ git checkout -b feature/your-feature-name
 ### 4. Test Your Changes
 
 ```bash
-# Backend test suite (99 tests)
+# Backend test suite (101 tests)
 pytest tests/
 
 # Backend formatting, linting, security, and type checks
@@ -156,7 +156,7 @@ Changes to configuration files must include rationale.
 - 8 configured RSS sources, complete-linkage agglomerative clustering, `ollama/<name>` support, and `bias_indicators.yaml` v`0.2.0`
 - FastAPI backend with `/metrics` (Prometheus), Alembic migrations, and Celery + Celery Beat scheduling
 - React 18 + Vite frontend (`react-router-dom` v7, `node:22`) with Vitest + React Testing Library tests
-- `99` pytest tests, `21` Vitest tests, Docker Compose, and 8/8 GitHub Actions CI jobs passing on `main` (`94667f5`)
+- `101` pytest tests, `21` Vitest tests, Docker Compose, and 8/8 GitHub Actions CI jobs passing on `main` (Wave 2 verified on `94667f5`)
 
 ⏳ **Next (see [TODO.md](TODO.md)):**
 - Live OpenAI/Anthropic/Ollama key verification
@@ -191,7 +191,7 @@ celery -A backend.celery_app:celery_app beat --loglevel=info
 
 ## Testing
 
-The repository includes `99` pytest backend tests under `tests/` and `21` Vitest + React Testing Library tests under `frontend/src/`. Mock external HTTP/LLM calls, keep tests deterministic, and verify all checks in Step 4 pass before opening a PR.
+The repository includes `101` pytest backend tests under `tests/` and `21` Vitest + React Testing Library tests under `frontend/src/`. Mock external HTTP/LLM calls, keep tests deterministic, and verify all checks in Step 4 pass before opening a PR.
 
 ## Getting Help
 
